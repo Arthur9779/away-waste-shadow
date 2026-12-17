@@ -6,9 +6,49 @@ const render=new T.WebGLRenderer({alpha:true,antialias:true})
 document.body.prepend(render.domElement)
 const TAU=Math.PI*2,rand=Math.random,clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),ease=t=>t*t*(3-2*t)
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-const light=new T.DirectionalLight(0xffedd8,2.1),back=new T.DirectionalLight(0x66ffff,3)
-light.position.set(-4,6,5);back.position.set(1,3,-4)
-scene.add(light,back,new T.HemisphereLight(0xeeffff,0xb8dada,2.7))
+const palettes = [
+ { background:0x062b32, glow:'#085056', key:0xffedd8, rim:0x66ffff, ground:0xaad6d7, direction:-4, fog:.072 },
+ { background:0x24171c, glow:'#6a392c', key:0xffc795, rim:0xff9778, ground:0xc5afb0, direction:5, fog:.085 },
+ { background:0x151b39, glow:'#343d76', key:0xd1deff, rim:0x9f9cff, ground:0xbebbd9, direction:-2, fog:.066 }
+]
+const layouts = [
+ { heading:-.65, tilt:.14, radius:7.3, spread:.43 },
+ { heading:.62, tilt:.23, radius:8.9, spread:.55 },
+ { heading:0, tilt:.50, radius:7.9, spread:.93 }
+]
+
+function newVisit() {
+ const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+ let paletteIndex = seed % palettes.length
+ let layoutIndex = (seed >>> 8) % layouts.length
+ try {
+   const previous = JSON.parse(sessionStorage.getItem('away.last-visit') || 'null')
+   if (Number.isInteger(previous?.paletteIndex) && Number.isInteger(previous?.layoutIndex)) {
+     paletteIndex = (previous.paletteIndex + 1) % palettes.length
+     layoutIndex = (previous.layoutIndex + 1) % layouts.length
+   }
+   sessionStorage.setItem('away.last-visit',JSON.stringify({paletteIndex,layoutIndex}))
+ } catch { /* The scene also works with browser storage disabled. */ }
+ return {seed,paletteIndex,layoutIndex}
+}
+
+const visit = newVisit()
+const palette = palettes[visit.paletteIndex]
+const layout = layouts[visit.layoutIndex]
+let randomState = visit.seed
+function layoutRandom() {
+ randomState = (Math.imul(randomState,1664525) + 1013904223) >>> 0
+ return randomState / 4294967296
+}
+
+const worldColor = new T.Color(palette.background)
+document.body.style.background = 'radial-gradient(ellipse at 50% 50%, ' + palette.glow + ' 0%, #' +
+ worldColor.getHexString() + ' 43%, #030b10 82%)'
+const light = new T.DirectionalLight(palette.key,2.1)
+const back = new T.DirectionalLight(palette.rim,3)
+light.position.set(palette.direction,6,5)
+back.position.set(-palette.direction,3,-4)
+scene.add(light,back,new T.HemisphereLight(0xeeefff,palette.ground,2.5))
 let w,h,unit,radius,ry,phase='load',order=[],drag,look,start,yaw=0,pitch=0,audio,sound=true
 const items=[],swarm=[],loader=new GLTFLoader()
 function tone(freq,dur,end,vol=.12){
@@ -78,14 +118,29 @@ async function load(scan){
 }
 function populate(model,index){
  for(let j=0;j<42;j++){
-  const obj=model.clone(),k=j*scans.length+index,a=k*2.399963,y=1-2*(k+.5)/(42*scans.length),r=7+rand()*12,s=Math.sqrt(1-y*y)
-  obj.position.set(r*s*Math.cos(a),y*r,r*s*Math.sin(a));obj.rotation.set(rand()*6,rand()*6,rand()*6)
-  
-  // Keep the centre of the descent clear of background scans.
-  if (obj.position.z > 0 && Math.hypot(obj.position.x, obj.position.y) < 5) {
-    obj.position.x = Math.sign(obj.position.x || 1) * (5 + rand() * 2)
+  const obj = model.clone()
+  const ordinal = j * scans.length + index
+  const heading = ordinal * 2.399963 + layout.heading + (layoutRandom()-.5)*.55
+  const y = 1 - 2 * (ordinal + .5) / (42 * scans.length)
+  const radius = 10 + layoutRandom()*12
+  const horizontal = Math.sqrt(1-y*y)
+  obj.position.set(Math.sin(heading)*horizontal*radius,y*radius,-Math.cos(heading)*horizontal*radius)
+
+  // A visible cluster gives each arrival a distinct composition.
+  if (j > 0 && j <= 9) {
+    const angle = layout.heading + (layoutRandom()-.5)*layout.spread*2
+    const depth = layout.radius + layoutRandom()*7
+    const lift = layout.tilt + (layoutRandom()-.5)*.68
+    obj.position.set(Math.sin(angle)*depth, lift*depth, -Math.cos(angle)*depth)
   }
-  obj.scale.setScalar(1.4+rand()*2.25)
+  obj.rotation.set(layoutRandom()*TAU,layoutRandom()*TAU,layoutRandom()*TAU)
+  obj.userData.baseYaw = obj.rotation.y
+
+  // Leave space for the flyby and the three objects the visitor discarded.
+  if (obj.position.z > -6 && Math.hypot(obj.position.x,obj.position.y)<5) {
+    obj.position.x = Math.sign(obj.position.x || 1)*(5+layoutRandom()*2)
+  }
+  obj.scale.setScalar(1.25+layoutRandom()*2.25)
   if (j===0 && (index===7 || index===9)) {
     obj.userData.featured=true
     if (index===9) obj.position.set(cam.aspect*1.28,1.32,-3.6)
@@ -312,6 +367,7 @@ const canvas=render.domElement
 const ray = new T.Raycaster()
 const moving = new Map()
 let previousFrame = 0
+let sceneEnteredAt = 0
 function resetMotion() {
  for (const [obj,state] of moving) {
    obj.position.copy(state.home)
@@ -426,7 +482,7 @@ function frame(now){
  const p = below ? 1 : diving ? diveProgress : 0
  const travel=ease(p),z=10-35*travel
  cam.position.z=z;cam.rotation.set(pitch,yaw,reduced?0:Math.sin(p*Math.PI)*.14,'YXZ')
- portal.visible=z>0;deep.visible=z<.1;scene.background=z<.1?new T.Color(0x062b32):null
+ portal.visible=z>0;deep.visible=z<.1;scene.background=z<.1?worldColor:null
  const hot=drag&&inside(drag.x,drag.y)
  portal.scale.set(radius*unit,ry*unit*(hot?1.25:1)+travel*radius*unit*2,1)
  ring.rotation.z=t*.14+travel*3
@@ -464,7 +520,7 @@ function frame(now){
   }
   if (phase === 'overflow' && now - waveStart >= 1320) beginDive(now)
  }else{
-  scene.fog??=new T.FogExp2(0x062b32,.072);scene.fog.density=.072+.06*(1-travel)
+  scene.fog??=new T.FogExp2(worldColor,palette.fog);scene.fog.density=palette.fog+.06*(1-travel)
   for(const [i,o] of order.entries()){
    if (moving.has(o.obj)) continue
    o.obj.visible=i !== 2 || p > .68
@@ -474,12 +530,15 @@ function frame(now){
   }
   deep.rotation.y=0
   if(diving&&p===1){
-   clearOverflow();phase='deep';main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
+   clearOverflow();sceneEnteredAt=now;phase='deep';main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
    hint.textContent='Tap to push. Drag to spin and throw. Drag empty space to look around.';canvas.style.cursor='grab'
   }
   if (!reduced) swarm.forEach((mesh, index) => {
     mesh.visible = p > .72 || index % 4 === 0
-    if (!moving.has(mesh) && !mesh.userData.featured) mesh.rotation.y = index + t * .08
+    if (!moving.has(mesh) && !mesh.userData.featured) {
+      const elapsed = phase === 'deep' ? (now-sceneEnteredAt)/1000 : 0
+      mesh.rotation.y = mesh.userData.baseYaw + elapsed*.08
+    }
   })
  }
  if (phase === 'deep') drift(now)
