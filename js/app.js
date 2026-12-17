@@ -6,21 +6,17 @@ const render=new T.WebGLRenderer({alpha:true,antialias:true})
 document.body.prepend(render.domElement)
 const TAU=Math.PI*2,rand=Math.random,clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),ease=t=>t*t*(3-2*t)
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-const layouts = [
- { heading:-.65, tilt:.14, radius:7.3, spread:.43 },
- { heading:.62, tilt:.23, radius:8.9, spread:.55 },
- { heading:0, tilt:.50, radius:7.9, spread:.93 }
-]
+const layouts = ['current', 'pile', 'belts']
 
 function newVisit() {
  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
- let layoutIndex = (seed >>> 8) % layouts.length
+ let layoutIndex = 0
  try {
-   const previous = JSON.parse(sessionStorage.getItem('away.last-visit') || 'null')
+   const previous = JSON.parse(sessionStorage.getItem('away.formation-v1') || 'null')
    if (Number.isInteger(previous?.layoutIndex)) {
      layoutIndex = (previous.layoutIndex + 1) % layouts.length
    }
-   sessionStorage.setItem('away.last-visit',JSON.stringify({layoutIndex}))
+   sessionStorage.setItem('away.formation-v1',JSON.stringify({layoutIndex}))
  } catch { /* The scene also works with browser storage disabled. */ }
  return {seed,layoutIndex}
 }
@@ -106,42 +102,74 @@ async function load(scan){
  const normalized=new T.Group();normalized.add(src);normalized.scale.setScalar(1/Math.max(v.x,v.y,v.z))
  const object=new T.Group();object.add(normalized);return object
 }
-function populate(model,index){
- for(let j=0;j<42;j++){
-  const obj = model.clone()
-  const ordinal = j * scans.length + index
-  const heading = ordinal * 2.399963 + layout.heading + (layoutRandom()-.5)*.55
-  const y = 1 - 2 * (ordinal + .5) / (42 * scans.length)
-  const radius = 10 + layoutRandom()*12
-  const horizontal = Math.sqrt(1-y*y)
-  obj.position.set(Math.sin(heading)*horizontal*radius,y*radius,-Math.cos(heading)*horizontal*radius)
+const copies = 32
+function placeOnPath(obj, seconds) {
+  const path = obj.userData.path
+  const angle = path.angle + seconds * path.speed
+  const radius = path.radius
+  let elevation = path.elevation
+  if (layout === 'current') {
+    elevation += .36 * Math.sin(2 * angle) + .08 * Math.sin(4 * angle)
+  }
+  obj.position.set(Math.sin(angle)*radius, elevation*radius, -Math.cos(angle)*radius)
+}
 
-  // A visible cluster gives each arrival a distinct composition.
-  if (j > 0 && j <= 9) {
-    const angle = layout.heading + (layoutRandom()-.5)*layout.spread*2
-    const depth = layout.radius + layoutRandom()*7
-    const lift = layout.tilt + (layoutRandom()-.5)*.68
-    obj.position.set(Math.sin(angle)*depth, lift*depth, -Math.cos(angle)*depth)
+function arrange(obj, index, copy) {
+  const ordinal = copy * scans.length + index
+  const angle = ordinal * 2.399963 + layoutRandom()*.055
+  if (layout === 'pile') {
+    // Stack several layers on one side, leaving a clear view around the edge.
+    const depth = 6.5 + layoutRandom()*9
+    const height = layoutRandom()
+    const side = Math.min(.47,cam.aspect*.27)
+    const width = .75 * (1 - height*.72)
+    const x = -side + (layoutRandom() + layoutRandom() - 1)*width
+    obj.position.set(x*depth, (height*.92-.46)*depth, -depth)
+    obj.scale.setScalar(1.05 + layoutRandom()*1.6)
+    if (copy >= 26) {
+      const radius = 11 + layoutRandom()*8
+      obj.position.set(Math.sin(angle)*radius, (layoutRandom()-.5)*12, -Math.cos(angle)*radius)
+    }
+    return
   }
-  obj.rotation.set(layoutRandom()*TAU,layoutRandom()*TAU,layoutRandom()*TAU)
-  obj.userData.baseYaw = obj.rotation.y
+  if (layout === 'current') {
+    obj.userData.path = {
+      angle, radius:7+layoutRandom()*10,
+      elevation:(layoutRandom()+layoutRandom()-1)*.16,
+      speed:.105+layoutRandom()*.035
+    }
+    obj.scale.setScalar(.95+layoutRandom()*1.47)
+  } else {
+    const near = copy % 3 === 0
+    obj.userData.path = {
+      angle, radius:near ? 6.6+layoutRandom()*1.5 : 12+layoutRandom()*2.8,
+      elevation:(near ? -.14 : .29)+(layoutRandom()-.5)*.09,
+      speed:near ? .05 : -.024
+    }
+    obj.scale.setScalar(near ? 1+layoutRandom()*1.22 : .86+layoutRandom()*1.13)
+  }
+  placeOnPath(obj,0)
+}
 
-  // Leave space for the flyby and the three objects the visitor discarded.
-  if (obj.position.z > -6 && Math.hypot(obj.position.x,obj.position.y)<5) {
-    obj.position.x = Math.sign(obj.position.x || 1)*(5+layoutRandom()*2)
+function populate(model,index) {
+  for (let copy=0; copy<copies; copy++) {
+    const obj = model.clone()
+    obj.rotation.set(layoutRandom()*TAU,layoutRandom()*TAU,layoutRandom()*TAU)
+    obj.userData.baseYaw = obj.rotation.y
+    obj.userData.scanIndex = index
+    arrange(obj,index,copy)
+    if (copy===0 && (index===7 || index===9)) {
+      obj.userData.featured = true
+      delete obj.userData.path
+      const cup = index===9
+      if (cup) obj.position.set(cam.aspect*1.28,1.32,-3.6)
+      else obj.position.set(-Math.min(2.8,cam.aspect*2.2),1.4,-5.4)
+      obj.rotation.set(.12,-.18,cup ? .16 : -.70)
+      obj.scale.setScalar(cup ? 1.5 : 1.65)
+    }
+    deep.add(obj)
+    swarm.push(obj)
   }
-  obj.scale.setScalar(1.25+layoutRandom()*2.25)
-  if (j===0 && (index===7 || index===9)) {
-    obj.userData.featured=true
-    if (index===9) obj.position.set(cam.aspect*1.28,1.32,-3.6)
-    else obj.position.set(-Math.min(2.8,cam.aspect*2.2),1.4,-5.4)
-    obj.rotation.set(.12,-.18,index===7?-.70:.16)
-    obj.scale.setScalar(index===9?1.5:1.65)
-  }
-  obj.userData.scanIndex=index
-  deep.add(obj)
-  swarm.push(obj)
- }
 }
 const scans = [
  {file:'bottle',label:'Drink bottle'},
@@ -435,6 +463,11 @@ function release(event) {
    const state = moving.get(look.obj)
    if (!look.moved && event.type==='pointerup') {
      state.velocity.copy(look.obj.position).normalize().multiplyScalar(10)
+     if (layout === 'pile') {
+       // Peel objects sideways so the next layer comes into view.
+       const sideways = new T.Vector3(1,0,0).applyQuaternion(cam.quaternion)
+       state.velocity.addScaledVector(sideways, event.clientX < w/2 ? -9 : 9)
+     }
      state.spin = 4
      tone(180,.35,55)
    } else if(event.timeStamp-look.time>90 || event.type==='pointercancel') {
@@ -523,13 +556,16 @@ function frame(now){
    clearOverflow();sceneEnteredAt=now;phase='deep';main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
    hint.textContent='Tap to push. Drag to spin and throw. Drag empty space to look around.';canvas.style.cursor='grab'
   }
-  if (!reduced) swarm.forEach((mesh, index) => {
-    mesh.visible = p > .72 || index % 4 === 0
+  const elapsed = below && !reduced ? (now-sceneEnteredAt)/1000 : 0
+  for (const mesh of swarm) {
     if (!moving.has(mesh) && !mesh.userData.featured) {
-      const elapsed = phase === 'deep' ? (now-sceneEnteredAt)/1000 : 0
+      if (mesh.userData.path) placeOnPath(mesh,elapsed)
       mesh.rotation.y = mesh.userData.baseYaw + elapsed*.08
     }
-  })
+    // Exclude the camera corridor during descent, including the rear arcs.
+    mesh.visible = below || mesh.position.z < 0 ||
+      Math.hypot(mesh.position.x,mesh.position.y)>4.5 || z < -24
+  }
  }
  if (phase === 'deep') drift(now)
  render.render(scene,cam)
