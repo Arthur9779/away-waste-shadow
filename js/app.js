@@ -6,11 +6,6 @@ const render=new T.WebGLRenderer({alpha:true,antialias:true})
 document.body.prepend(render.domElement)
 const TAU=Math.PI*2,rand=Math.random,clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),ease=t=>t*t*(3-2*t)
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-const palettes = [
- { background:0x062b32, glow:'#085056', key:0xffedd8, rim:0x66ffff, ground:0xaad6d7, direction:-4, fog:.072 },
- { background:0x24171c, glow:'#6a392c', key:0xffc795, rim:0xff9778, ground:0xc5afb0, direction:5, fog:.085 },
- { background:0x151b39, glow:'#343d76', key:0xd1deff, rim:0x9f9cff, ground:0xbebbd9, direction:-2, fog:.066 }
-]
 const layouts = [
  { heading:-.65, tilt:.14, radius:7.3, spread:.43 },
  { heading:.62, tilt:.23, radius:8.9, spread:.55 },
@@ -19,21 +14,18 @@ const layouts = [
 
 function newVisit() {
  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
- let paletteIndex = seed % palettes.length
  let layoutIndex = (seed >>> 8) % layouts.length
  try {
    const previous = JSON.parse(sessionStorage.getItem('away.last-visit') || 'null')
-   if (Number.isInteger(previous?.paletteIndex) && Number.isInteger(previous?.layoutIndex)) {
-     paletteIndex = (previous.paletteIndex + 1) % palettes.length
+   if (Number.isInteger(previous?.layoutIndex)) {
      layoutIndex = (previous.layoutIndex + 1) % layouts.length
    }
-   sessionStorage.setItem('away.last-visit',JSON.stringify({paletteIndex,layoutIndex}))
+   sessionStorage.setItem('away.last-visit',JSON.stringify({layoutIndex}))
  } catch { /* The scene also works with browser storage disabled. */ }
- return {seed,paletteIndex,layoutIndex}
+ return {seed,layoutIndex}
 }
 
 const visit = newVisit()
-const palette = palettes[visit.paletteIndex]
 const layout = layouts[visit.layoutIndex]
 let randomState = visit.seed
 function layoutRandom() {
@@ -41,14 +33,12 @@ function layoutRandom() {
  return randomState / 4294967296
 }
 
-const worldColor = new T.Color(palette.background)
-document.body.style.background = 'radial-gradient(ellipse at 50% 50%, ' + palette.glow + ' 0%, #' +
- worldColor.getHexString() + ' 43%, #030b10 82%)'
-const light = new T.DirectionalLight(palette.key,2.1)
-const back = new T.DirectionalLight(palette.rim,3)
-light.position.set(palette.direction,6,5)
-back.position.set(-palette.direction,3,-4)
-scene.add(light,back,new T.HemisphereLight(0xeeefff,palette.ground,2.5))
+const worldColor = new T.Color(0x062b32)
+const light = new T.DirectionalLight(0xffedd8,2.1)
+const back = new T.DirectionalLight(0x66ffff,3)
+light.position.set(-4,6,5)
+back.position.set(1,3,-4)
+scene.add(light,back,new T.HemisphereLight(0xeeffff,0xb8dada,2.7))
 let w,h,unit,radius,ry,phase='load',order=[],drag,look,start,yaw=0,pitch=0,audio,sound=true
 const items=[],swarm=[],loader=new GLTFLoader()
 function tone(freq,dur,end,vol=.12){
@@ -520,7 +510,7 @@ function frame(now){
   }
   if (phase === 'overflow' && now - waveStart >= 1320) beginDive(now)
  }else{
-  scene.fog??=new T.FogExp2(worldColor,palette.fog);scene.fog.density=palette.fog+.06*(1-travel)
+  scene.fog??=new T.FogExp2(worldColor,.072);scene.fog.density=.072+.06*(1-travel)
   for(const [i,o] of order.entries()){
    if (moving.has(o.obj)) continue
    o.obj.visible=i !== 2 || p > .68
