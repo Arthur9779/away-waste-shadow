@@ -1,3 +1,4 @@
+import {createSoundscape} from './soundscape.js'
 import * as T from 'three'
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js'
 const $=s=>document.querySelector(s),main=$('main'),hint=$('#hint'),title=$('#title')
@@ -35,17 +36,18 @@ const back = new T.DirectionalLight(0x66ffff,3)
 light.position.set(-4,6,5)
 back.position.set(1,3,-4)
 scene.add(light,back,new T.HemisphereLight(0xeeffff,0xb8dada,2.7))
-let w,h,unit,radius,ry,phase='load',order=[],drag,look,start,yaw=0,pitch=0,audio,sound=true
+let w,h,unit,radius,ry,phase='load',order=[],drag,look,start,yaw=0,pitch=0,sound=true
 const items=[],swarm=[],loader=new GLTFLoader()
-function tone(freq,dur,end,vol=.12){
- if(!sound||!audio)return
- const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime
- osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(end,now+dur)
- gain.gain.setValueAtTime(vol,now);gain.gain.exponentialRampToValueAtTime(.0001,now+dur)
- osc.connect(gain).connect(audio.destination);osc.start();osc.stop(now+dur)
+const soundscape = createSoundscape()
+document.addEventListener('pointerdown',soundscape.wake,true)
+document.addEventListener('keydown',soundscape.wake,true)
+$('#sound').onclick = event => {
+ sound = !sound
+ soundscape.setEnabled(sound)
+ const button = event.currentTarget
+ button.setAttribute('aria-pressed',sound)
+ button.lastChild.textContent = sound ? 'Sound on' : 'Sound off'
 }
-document.addEventListener('pointerdown',()=>{if(sound&&window.AudioContext){audio??=new AudioContext();audio.resume()}},true)
-$('#sound').onclick=e=>{sound=!sound;let b=e.currentTarget;b.setAttribute('aria-pressed',sound);b.lastChild.textContent=sound?'Sound on':'Sound off';if(sound)tone(500,.4,300)}
 // Draw a luminous accretion disk from thousands of independent filaments.
 function disk(){
  const c=document.createElement('canvas');c.width=c.height=2048
@@ -285,12 +287,13 @@ function count(){
 function discard(o,x,y){
  if(o.drop||phase!=='ready')return
  o.drop={x,y,t:performance.now()};o.btn.hidden=true;order.push(o);count()
- tone([375,860,120][o.i],.55,[66,220,32][o.i]);tone(135,.85,26)
+ soundscape.play(['plastic','metal','shoe'][o.i],clamp(2*x/w-1,-.8,.8))
  if(order.length===3){phase='wait';hint.textContent=''}
 }
 function reset(){
  if(items.length<3)return
  resetMotion();
+ soundscape.setBelow(false)
  phase='ready';order=[];drag=look=null;pitch=yaw=0;count()
  main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='Where does “away” go?'
  hint.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 12V6a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3.2 0v4a6 6 0 0 1-6 6h-2q-3 0-5-3l-4-6q0-3 4 0Z"/></svg>Drag each object into the void or tap it.'
@@ -331,7 +334,7 @@ function launchWave(now, final) {
     }
     overflow.add(piece)
   }
-  tone(final ? 112 : 160, final ? 2 : .8, 35, .19)
+  if (final) soundscape.play('overflow')
 }
 
 function updateWave(now, final) {
@@ -360,7 +363,7 @@ function beginDive(now) {
   phase = 'dive'
   diveProgress = 0
   start = now
-  tone(210, 2.5, 32, .24)
+  if (!reduced) soundscape.play('dive')
   order.forEach(item => deep.add(item.obj))
   flyby = order[2].obj.clone()
   scene.add(flyby)
@@ -469,9 +472,11 @@ function release(event) {
        state.velocity.addScaledVector(sideways, event.clientX < w/2 ? -9 : 9)
      }
      state.spin = 4
-     tone(180,.35,55)
+     soundscape.play('push',2*event.clientX/w-1)
    } else if(event.timeStamp-look.time>90 || event.type==='pointercancel') {
      state.velocity.set(0,0,0)
+   } else if (state.velocity.length()>2) {
+     soundscape.play('throw',2*event.clientX/w-1,state.velocity.length()/12)
    }
  }
  look = null
@@ -553,7 +558,7 @@ function frame(now){
   }
   deep.rotation.y=0
   if(diving&&p===1){
-   clearOverflow();sceneEnteredAt=now;phase='deep';main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
+   clearOverflow();sceneEnteredAt=now;phase='deep';soundscape.setBelow(true);soundscape.play('arrival');main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
    hint.textContent='Tap to push. Drag to spin and throw. Drag empty space to look around.';canvas.style.cursor='grab'
   }
   const elapsed = below && !reduced ? (now-sceneEnteredAt)/1000 : 0
