@@ -113,19 +113,19 @@ export function createSoundscape() {
     const now = context.currentTime
     switch(cue) {
       case 'plastic':
-        for (let i=0;i<5;i++) noise(now+i*.034,.10,2500+i*200,960,.16,pan,.005)
-        oscillator(now+.08,.42,126,68,.09,pan)
+        for (let i=0;i<5;i++) noise(now+i*.034,.10,2500+i*200,960,.16*weight,pan,.005)
+        oscillator(now+.08,.42,126,68,.09*weight,pan)
         break
       case 'metal':
         for (const [pitch, duration, level] of [[680,.60,.075],[1195,.43,.052],[2130,.27,.04]]) {
-          oscillator(now,duration,pitch,pitch*.94,level,pan,'sine',.003)
+          oscillator(now,duration,pitch,pitch*.94,level*weight,pan,'sine',.003)
         }
-        noise(now,.14,4050,1450,.26,pan,.004)
+        noise(now,.14,4050,1450,.26*weight,pan,.004)
         break
       case 'shoe':
-        oscillator(now,.45,112,47,.22,pan,'triangle',.008)
-        noise(now,.38,460,160,.26,pan,.014)
-        noise(now+.13,.35,1100,270,.09,pan,.026)
+        oscillator(now,.45,112,47,.22*weight,pan,'triangle',.008)
+        noise(now,.38,460,160,.26*weight,pan,.014)
+        noise(now+.13,.35,1100,270,.09*weight,pan,.026)
         break
       case 'overflow':
         noise(now,1.48,175,2300,.30,0,.44)

@@ -1,6 +1,6 @@
 import {createSoundscape} from './soundscape.js'
 import * as T from 'three'
-import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js'
+import {load,scans} from './scans.js'
 const $=s=>document.querySelector(s),main=$('main'),hint=$('#hint'),title=$('#title')
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(60,1,.03,100)
 const render=new T.WebGLRenderer({alpha:true,antialias:true})
@@ -37,7 +37,7 @@ light.position.set(-4,6,5)
 back.position.set(1,3,-4)
 scene.add(light,back,new T.HemisphereLight(0xeeffff,0xb8dada,2.7))
 let w,h,unit,radius,ry,phase='load',order=[],drag,look,start,yaw=0,pitch=0,sound=true
-const items=[],swarm=[],loader=new GLTFLoader()
+const items=[],swarm=[]
 const soundscape = createSoundscape()
 document.addEventListener('pointerdown',soundscape.wake,true)
 document.addEventListener('keydown',soundscape.wake,true)
@@ -89,168 +89,67 @@ function resize(){
  })
 }
 onresize=resize;resize()
-async function load(scan){
- const src=(await loader.loadAsync('./assets/models/'+scan.file+'.glb')).scene
- const box=new T.Box3().setFromObject(src),v=box.getSize(new T.Vector3())
-
-
- src.traverse(mesh => {
-   if (!mesh.isMesh) return
-   mesh.material.side = T.DoubleSide
-   if (scan.file === 'milk-tea') printCupLabel(mesh)
-   if (scan.file === 'can') restoreCanFinish(mesh)
- })
- src.position.sub(box.getCenter(new T.Vector3()))
- const normalized=new T.Group();normalized.add(src);normalized.scale.setScalar(1/Math.max(v.x,v.y,v.z))
- const object=new T.Group();object.add(normalized);return object
-}
-const copies = 32
-function placeOnPath(obj, seconds) {
-  const path = obj.userData.path
-  const angle = path.angle + seconds * path.speed
-  const radius = path.radius
-  let elevation = path.elevation
-  if (layout === 'current') {
-    elevation += .36 * Math.sin(2 * angle) + .08 * Math.sin(4 * angle)
-  }
-  obj.position.set(Math.sin(angle)*radius, elevation*radius, -Math.cos(angle)*radius)
-}
-
-function arrange(obj, index, copy) {
-  const ordinal = copy * scans.length + index
-  const angle = ordinal * 2.399963 + layoutRandom()*.055
-  if (layout === 'pile') {
-    // Stack several layers on one side, leaving a clear view around the edge.
-    const depth = 6.5 + layoutRandom()*9
-    const height = layoutRandom()
-    const side = Math.min(.47,cam.aspect*.27)
-    const width = .75 * (1 - height*.72)
-    const x = -side + (layoutRandom() + layoutRandom() - 1)*width
-    obj.position.set(x*depth, (height*.92-.46)*depth, -depth)
-    obj.scale.setScalar(1.05 + layoutRandom()*1.6)
-    if (copy >= 26) {
-      const radius = 11 + layoutRandom()*8
-      obj.position.set(Math.sin(angle)*radius, (layoutRandom()-.5)*12, -Math.cos(angle)*radius)
-    }
-    return
-  }
-  if (layout === 'current') {
-    obj.userData.path = {
-      angle, radius:7+layoutRandom()*10,
-      elevation:(layoutRandom()+layoutRandom()-1)*.16,
-      speed:.105+layoutRandom()*.035
-    }
-    obj.scale.setScalar(.95+layoutRandom()*1.47)
-  } else {
-    const near = copy % 3 === 0
-    obj.userData.path = {
-      angle, radius:near ? 6.6+layoutRandom()*1.5 : 12+layoutRandom()*2.8,
-      elevation:(near ? -.14 : .29)+(layoutRandom()-.5)*.09,
-      speed:near ? .05 : -.024
-    }
-    obj.scale.setScalar(near ? 1+layoutRandom()*1.22 : .86+layoutRandom()*1.13)
-  }
+const copies = 28
+// Each throw owns one moving strand. Keep the same scatter on restart.
+function shapeWaste(){
+ randomState=visit.seed
+ swarm.forEach((obj,i)=>{
+  const strand=i%3
+  const {heading:direction,force}=order[strand].drop
+  const heading=direction+[-.35,.12,.52][order[strand].i]
+  const depth=layoutRandom(), noise=layoutRandom()-.5
+  const angle=i*2.399963+heading+strand*2.094
+  obj.userData.path={angle,depth,noise,strand,heading,force}
+  obj.scale.setScalar(.94+layoutRandom()*1.25)
   placeOnPath(obj,0)
+ })
 }
 
+function placeOnPath(obj,seconds){
+ const {angle,depth,noise,strand,heading,force}=obj.userData.path
+ const weight=1+force
+ const a=angle+seconds*(reduced?0:.055)*weight*(layout==='belts'&&strand===1?-1:1)
+ let r=6+strand*3+depth*(2+force*3), y
+ if(layout==='current'){
+   // A wave travels through three interwoven streams.
+   y=r*((.24+.21*force)*Math.sin(2*a-heading)+.14*Math.sin(3*a)+noise*.18)
+   r+=1.4*Math.sin(a+heading)
+ }else if(layout==='pile'){
+   const height=depth*depth
+   r=4+(1-height)*(4+strand*2.3+force*3)+noise*3
+   y=-4+height*(9+force*5)+noise*1.8
+   const bend=heading*.65+strand*.7
+   obj.position.set(Math.sin(a)*r+Math.sin(bend)*height*4,y,-Math.cos(a)*r-2)
+   return
+ }else{
+   y=r*(Math.sin(a+heading)*(.16+force*.34)+noise*.1)+(strand-1)*1.75
+ }
+ obj.position.set(Math.sin(a)*r,y,-Math.cos(a)*r)
+}
+
+const detail = new WeakMap()
 function populate(model,index) {
+  let original
+  model.traverse(node=>{if(node.isMesh)original=node.geometry})
+  // Reuse the scanned vertices, UVs and material with fewer distant triangles.
+  fetch('./assets/models/'+scans[index].file+'.idx')
+    .then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+    .then(data=>{
+      const far=original.clone()
+      far.setIndex(new T.BufferAttribute(new Uint16Array(data),1))
+      detail.set(original,far)
+    }).catch(()=>{}) // The full scan remains available offline.
   for (let copy=0; copy<copies; copy++) {
     const obj = model.clone()
     obj.rotation.set(layoutRandom()*TAU,layoutRandom()*TAU,layoutRandom()*TAU)
     obj.userData.baseYaw = obj.rotation.y
     obj.userData.scanIndex = index
-    arrange(obj,index,copy)
-    if (copy===0 && (index===7 || index===9)) {
-      obj.userData.featured = true
-      delete obj.userData.path
-      const cup = index===9
-      if (cup) obj.position.set(cam.aspect*1.28,1.32,-3.6)
-      else obj.position.set(-Math.min(2.8,cam.aspect*2.2),1.4,-5.4)
-      obj.rotation.set(.12,-.18,cup ? .16 : -.70)
-      obj.scale.setScalar(cup ? 1.5 : 1.65)
-    }
+    obj.traverse(node=>{
+      if(node.isMesh){obj.surface=node;obj.full=node.geometry}
+    })
     deep.add(obj)
     swarm.push(obj)
   }
-}
-const scans = [
- {file:'bottle',label:'Drink bottle'},
- {file:'can',label:'Drink can'},
- {file:'shoe-brown',label:'Brown shoe'},
- {file:'noodle',label:'Noodle container'},
- {file:'tin',label:'Metal tin'},
- {file:'shoe-black',label:'Black shoe'},
- {file:'makeup',label:'Makeup remover'},
- {file:'cigarette-pack',label:'Cigarette pack'},
- {file:'toothpaste',label:'Toothpaste tube'},
- {file:'milk-tea',label:'Sundae Studio milk tea cup'}
-]
-function restoreCanFinish(mesh) {
- mesh.geometry.computeBoundingBox()
- const bounds = mesh.geometry.boundingBox
- const material = mesh.material
- material.onBeforeCompile = shader => {
-   shader.uniforms.canMinY = {value:bounds.min.y}
-   shader.uniforms.canHeight = {value:bounds.max.y-bounds.min.y}
-   shader.vertexShader = 'varying float canY;\nuniform float canMinY, canHeight;\n' +
-     shader.vertexShader.replace('#include <begin_vertex>',
-       '#include <begin_vertex>\ncanY = (position.y-canMinY)/canHeight;')
-   shader.fragmentShader = 'varying float canY;\n' +
-     shader.fragmentShader.replace('#include <map_fragment>', [
-       '#include <map_fragment>',
-       'float body = smoothstep(.035,.14,canY) * (1.0-smoothstep(.86,.965,canY));',
-       'float grain = sin(canY*765.0) * sin(canY*109.0) * .009;',
-       'float stripe = smoothstep(.71,.74,canY) * (1.0-smoothstep(.75,.78,canY));',
-       'vec3 aluminium = mix(vec3(.465,.49,.485),vec3(.265,.345,.40),stripe*.46) + grain;',
-       'diffuseColor.rgb = mix(diffuseColor.rgb,aluminium,body*.94);'
-     ].join('\n'))
- }
-}
-function printCupLabel(mesh) {
- const canvas = document.createElement('canvas')
- canvas.width = 512
- canvas.height = 256
- const ink = canvas.getContext('2d')
- ink.fillStyle = '#f7e3b9'
- ink.beginPath()
- ink.roundRect(8,16,496,224,22)
- ink.fill()
- ink.fillStyle = '#b25038'
- ink.beginPath()
- ink.arc(58,76,21,0,Math.PI*2)
- ink.fill()
- ink.fillStyle = '#183a31'
- ink.textAlign = 'center'
- ink.font = '900 63px Arial'
- ink.fillText('SUNDAE',280,118)
- ink.fillRect(48,136,416,4)
- ink.font = 'bold 51px Arial'
- ink.fillText('STUDIO',256,201)
- const print = new T.CanvasTexture(canvas)
- print.colorSpace = T.SRGBColorSpace
-
- mesh.geometry.computeBoundingBox()
- const bounds = mesh.geometry.boundingBox
- const centre = bounds.getCenter(new T.Vector3())
- const size = bounds.getSize(new T.Vector3())
- mesh.material.onBeforeCompile = shader => {
-   shader.uniforms.cupPrint = {value:print}
-   shader.uniforms.cupCentre = {value:centre}
-   shader.uniforms.cupSize = {value:size}
-   shader.vertexShader = 'varying vec3 cupPoint;\nuniform vec3 cupCentre, cupSize;\n' +
-     shader.vertexShader.replace('#include <begin_vertex>',
-       '#include <begin_vertex>\ncupPoint = (position-cupCentre)/cupSize;')
-   shader.fragmentShader = 'uniform sampler2D cupPrint;\nvarying vec3 cupPoint;\n' +
-     shader.fragmentShader.replace('#include <map_fragment>', [
-       '#include <map_fragment>',
-       'float angle = atan(cupPoint.x, cupPoint.z);',
-       'vec2 printUV = vec2(angle / 1.82 + .5, (cupPoint.y + .03) / .33 + .5);',
-       'if (all(greaterThan(printUV, vec2(0.0))) && all(lessThan(printUV, vec2(1.0)))) {',
-       ' vec4 label = texture2D(cupPrint, printUV);',
-       ' diffuseColor.rgb = mix(diffuseColor.rgb, label.rgb, label.a);',
-       '}'
-     ].join('\n'))
- }
 }
 const models = []
 Promise.all(scans.map(load)).then(loaded=>{
@@ -262,7 +161,7 @@ Promise.all(scans.map(load)).then(loaded=>{
   const o={obj,btn,i};items.push(o)
   btn.onpointerdown=e=>{
    if(phase!=='ready'||drag||e.button!==0)return
-   btn.setPointerCapture(e.pointerId);drag={o,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY}
+   btn.setPointerCapture(e.pointerId);drag={o,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp}
   }
   btn.onpointermove=e=>{
    if(drag?.id!==e.pointerId||drag.o!==o)return
@@ -271,7 +170,7 @@ Promise.all(scans.map(load)).then(loaded=>{
   btn.onpointerup=e=>{
    if(drag?.id!==e.pointerId||drag.o!==o)return
    const tap=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8
-   if(tap||inside(e.clientX,e.clientY))discard(o,tap?o.x:e.clientX,tap?o.y:e.clientY)
+   if(tap||inside(e.clientX,e.clientY))discard(o,tap?o.x:e.clientX,tap?o.y:e.clientY,tap?null:e)
    drag=null
   }
   btn.onpointercancel=()=>drag=null
@@ -284,23 +183,50 @@ function count(){
  $('#count').textContent=order.length+' / 3 discarded'
  document.querySelectorAll('#bars b').forEach((b,i)=>b.classList.toggle('done',i<order.length))
 }
-function discard(o,x,y){
+function discard(o,x,y,event){
  if(o.drop||phase!=='ready')return
- o.drop={x,y,t:performance.now()};o.btn.hidden=true;order.push(o);count()
- soundscape.play(['plastic','metal','shoe'][o.i],clamp(2*x/w-1,-.8,.8))
- if(order.length===3){phase='wait';hint.textContent=''}
+ const dx=event?x-drag.sx:w/2-o.x, dy=event?drag.sy-y:o.y-h/2
+ const heading=Math.atan2(dx,dy)+((x-w/2)/radius)*(event?1.3:0)
+ const force=event?clamp(Math.hypot(dx,dy)/h*950/Math.max(1,event.timeStamp-drag.t),.06,1):[.42,.72,.95][o.i]
+ o.drop={x,y,heading,force,t:performance.now()};o.btn.hidden=true;order.push(o);count()
+ soundscape.play(['plastic','metal','shoe'][o.i],clamp(Math.sin(heading),-.8,.8),.65+.35*force)
+ if(order.length===3){shapeWaste();phase='wait';hint.textContent=''}
 }
 function reset(){
  if(items.length<3)return
- resetMotion();
+ resetMotion()
+ outside=false; pull=0; view.hidden=true; echoes=0
+ cam.far=100; cam.updateProjectionMatrix()
  soundscape.setBelow(false)
  phase='ready';order=[];drag=look=null;pitch=yaw=0;count()
- main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='Where does “away” go?'
+ main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='Discard & Accumulation'
  hint.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 12V6a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3.2 0v4a6 6 0 0 1-6 6h-2q-3 0-5-3l-4-6q0-3 4 0Z"/></svg>Drag each object into the void or tap it.'
  clearOverflow();scene.fog=null;render.domElement.style.cursor=''
  items.forEach(o=>{o.drop=null;o.btn.hidden=false;scene.add(o.obj)})
 }
 $('#reset').onclick=reset
+const view=$('#view')
+let outside=false, pull=0, echoes=0
+$('#menu').onclick=()=>$('#links').showModal()
+$('#here').onclick=()=>$('#links').close()
+$('#help').onclick=()=>$('#story').showModal()
+if(!document.fullscreenEnabled)$('#expand').hidden=true
+$('#expand').onclick=async()=>{
+ if(document.fullscreenElement) await document.exitFullscreen()
+ else await document.documentElement.requestFullscreen()
+}
+function caption(){
+ const name=['Current','Pile','Orbit'][visit.layoutIndex]
+ title.firstElementChild.textContent=outside?name+' / Your three throws':'You moved it out of sight.'
+ view.textContent=outside?'Return inside ↘':'Step back ↗'
+ hint.textContent=outside?'Drag to turn your sculpture.':'Tap to push. Drag to throw. Drag empty space to look around.'
+}
+view.onclick=()=>{
+ if(phase!=='deep'||look)return
+ outside=!outside
+ caption()
+ soundscape.play(outside?'arrival':'dive')
+}
 
 const overflow = new T.Group()
 scene.add(overflow)
@@ -385,6 +311,7 @@ function passCamera(progress, cameraZ) {
 
 const canvas=render.domElement
 
+const up=new T.Vector3(0,1,0)
 const ray = new T.Raycaster()
 const moving = new Map()
 let previousFrame = 0
@@ -427,7 +354,7 @@ canvas.onpointerdown = event => {
  if (phase !== 'deep' || look) return
  const {pointerId,clientX:x,clientY:y} = event
  canvas.setPointerCapture(pointerId)
- const obj = event.shiftKey ? null : pick(x,y)
+ const obj = outside || pull>0 || event.shiftKey ? null : pick(x,y)
  look = {pointerId,x,y,yaw,pitch,obj,lastX:x,lastY:y,time:event.timeStamp,moved:false}
  if (obj) {
    if (!moving.has(obj)) moving.set(obj,{
@@ -484,7 +411,7 @@ function release(event) {
 }
 canvas.onpointerup = canvas.onpointercancel = release
 onkeydown = e => {
- if(phase!=='deep')return
+ if(phase!=='deep'||document.querySelector('dialog[open]'))return
  yaw+=.14*((e.key==='ArrowLeft')-(e.key==='ArrowRight'))
  pitch=clamp(pitch+.12*((e.key==='ArrowUp')-(e.key==='ArrowDown')),-1.54,1.54)
 }
@@ -509,7 +436,20 @@ function frame(now){
  }
  const p = below ? 1 : diving ? diveProgress : 0
  const travel=ease(p),z=10-35*travel
- cam.position.z=z;cam.rotation.set(pitch,yaw,reduced?0:Math.sin(p*Math.PI)*.14,'YXZ')
+ if(below){
+   const step=reduced?1:Math.min(.1,(now-previousFrame)/1450)
+   pull=clamp(pull+(outside?step:-step),0,1)
+   if(echoes<3 && now-sceneEnteredAt>350+echoes*530){
+     const o=order[echoes++]
+     soundscape.play(['plastic','metal','shoe'][o.i],Math.sin(o.drop.heading),.24+.32*o.drop.force)
+   }
+ }
+ const zoom=ease(pull)
+ cam.rotation.set(pitch-.32*zoom,yaw,reduced?0:Math.sin(p*Math.PI)*.14,'YXZ')
+ cam.position.set(0,0,zoom*49/Math.min(1,cam.aspect*1.29)).applyQuaternion(cam.quaternion)
+ cam.position.z+=z
+ const far=Math.max(100,cam.position.length()+65)
+ if(cam.far!==far){cam.far=far;cam.updateProjectionMatrix()}
  portal.visible=z>0;deep.visible=z<.1;scene.background=z<.1?worldColor:null
  const hot=drag&&inside(drag.x,drag.y)
  portal.scale.set(radius*unit,ry*unit*(hot?1.25:1)+travel*radius*unit*2,1)
@@ -527,6 +467,8 @@ function frame(now){
  if (overflow.children.length) updateWave(now, phase === 'overflow' || diving)
  if (diving) passCamera(p,z)
  stars.rotation.z=t*.008
+ stars.material.opacity=.64*(1-zoom)
+ stars.visible=zoom<1
  if(!diving&&!below){
   for(const o of items){
    const held=drag?.o===o,d=o.drop,k=d?clamp((now-d.t)/(reduced?120:710),0,1):0
@@ -548,7 +490,7 @@ function frame(now){
   }
   if (phase === 'overflow' && now - waveStart >= 1320) beginDive(now)
  }else{
-  scene.fog??=new T.FogExp2(worldColor,.072);scene.fog.density=.072+.06*(1-travel)
+  scene.fog??=new T.FogExp2(worldColor,.072);scene.fog.density= .072*(1-zoom)+.06*(1-travel)
   for(const [i,o] of order.entries()){
    if (moving.has(o.obj)) continue
    o.obj.visible=i !== 2 || p > .68
@@ -558,15 +500,24 @@ function frame(now){
   }
   deep.rotation.y=0
   if(diving&&p===1){
-   clearOverflow();sceneEnteredAt=now;phase='deep';soundscape.setBelow(true);soundscape.play('arrival');main.className='deep';title.firstElementChild.textContent='You moved it out of sight.';title.lastElementChild.textContent='';title.style.opacity=1
-   hint.textContent='Tap to push. Drag to spin and throw. Drag empty space to look around.';canvas.style.cursor='grab'
+   clearOverflow();sceneEnteredAt=now;phase='deep';soundscape.setBelow(true);soundscape.play('arrival');main.className='deep';view.hidden=false;caption();title.lastElementChild.textContent='';title.style.opacity=1
+   canvas.style.cursor='grab'
   }
   const elapsed = below && !reduced ? (now-sceneEnteredAt)/1000 : 0
+  const localEye=cam.position.clone().sub(deep.position)
   for (const mesh of swarm) {
     if (!moving.has(mesh) && !mesh.userData.featured) {
-      if (mesh.userData.path) placeOnPath(mesh,elapsed)
+      placeOnPath(mesh,elapsed)
+      const path=mesh.userData.path
+      const bloom=reduced?1:ease(clamp((elapsed-path.strand*.52)/2.3,0,1))
+      if(bloom<1){
+        mesh.position.multiplyScalar(1+(1-bloom)*.55)
+        mesh.position.applyAxisAngle(up,(1-bloom)*path.heading)
+      }
       mesh.rotation.y = mesh.userData.baseYaw + elapsed*.08
     }
+    const far=detail.get(mesh.full)
+    if(far)mesh.surface.geometry=mesh.position.distanceToSquared(localEye)>121?far:mesh.full
     // Exclude the camera corridor during descent, including the rear arcs.
     mesh.visible = below || mesh.position.z < 0 ||
       Math.hypot(mesh.position.x,mesh.position.y)>4.5 || z < -24
