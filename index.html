@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<link rel="icon" href="data:,"><title>AWAY — The Invisible You</title>
+<link rel="icon" href="data:,"><title>AWAY — The Waste Shadow</title>
 <link rel="stylesheet" href="./css/site.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script></head>
 <body><main>
 <header><a href="about.html">Nothing Goes Away</a><nav>
-<button id="camera">Camera</button><button id="sound" aria-pressed="true"><i></i>Sound on</button>
+<button id="camera">Input</button><button id="sound" aria-pressed="true"><i></i>Sound on</button>
 <button id="expand" aria-label="Toggle fullscreen">⛶</button>
 <button id="menu" aria-label="Open menu">☰</button></nav></header>
 <dialog id="links" aria-label="Chapters"><form method="dialog"><button aria-label="Close">×</button></form>
@@ -15,14 +15,18 @@
 <a href="https://nothing-goes-away-section4.non474000.chatgpt.site/">04 / Infinite possibilities ↗</a></dialog>
 <dialog id="story" aria-label="Backstory and instructions"><form method="dialog"><button aria-label="Close">×</button></form>
 <small>Backstory / AWAY</small><h2>Discard &amp; Accumulation</h2>
-<p>Where does a bottle go after it leaves your hand? Throw three objects into the opening, then follow them down. The order, direction and force of your throws shape how the waste gathers around you. Look closely and you’ll find the same objects you let go of, now part of something larger.</p><p>Inside, drag empty space to look around. Tap to push, or drag and release to throw. Step back to see the whole shape. Explore again returns to the sculpture. Return inside starts a fresh encounter at the pit.</p></dialog>
+<p>Choose a camera, a photo or a sample shadow. Throw three objects into the opening, then follow them down. The order, direction and force of your throws shape how the waste gathers around you. Shake to scatter the waste. When it returns, freeze your pose. Step back to see your sculpture and save a PNG.</p><p>Inside, drag empty space to look around. Tap to push, or drag and release to throw. Step back to see the whole shape. Explore again returns to the sculpture. Return inside starts a fresh encounter at the pit.</p></dialog>
 <section id="invite" aria-label="Optional camera">
-<p>Only your silhouette becomes debris. Video stays on this device and is never saved.</p>
-<button id="enable">Enable camera</button><button id="skip">Continue without camera</button></section>
+<p>Everything you throw away becomes part of your shadow.</p>
+<div><button id="enable">Use camera</button><button id="upload">Upload photo</button><button id="skip">Use sample</button></div>
+<input type="file" hidden id="photo" accept="image/*">
+<small>Camera and photos stay on this device.</small></section>
+<div id="actions"><button hidden id="shake">Shake ↔</button><button hidden id="finish">Freeze my pose ↗</button></div>
+<button hidden id="save">Save PNG ↓</button>
 <div id="status" role="status"></div>
 <button id="explore" hidden>Explore again</button>
 <button id="view" hidden>Step back ↗</button>
-<div id="title"><h1>AWAY</h1><p>The Invisible You</p></div>
+<div id="title"><h1>AWAY</h1><p>The Waste Shadow</p></div>
 
 <div id="hint" role="status">Loading scans…</div>
 <footer><div id="counter"><span id="bars"><b></b><b></b><b></b></span><span id="count" aria-live="polite">0 / 3 discarded</span></div>

@@ -101,3 +101,59 @@ header>a{max-width:100px;font-size:12px}
 header,footer{text-shadow:0 1px 5px #000}
 header button{filter:drop-shadow(0 1px 3px #001014)}
 @media(max-width:520px){#invite p{font-size:11px;max-width:76vw}#invite button{letter-spacing:.05em}}
+body:not(.loaded) #invite,body:not(.loaded) #camera,body:not(.tracking) #camera{display:none}
+#invite{top:31%}
+#invite p{font:500 clamp(15px,2.5vh,23px)/1.25 DM,sans-serif;color:#e8f5e6}
+#invite div,#actions{display:flex;justify-content:center;gap:10px;margin:2.5vh auto}
+#invite button,#actions button,#save{border:1px solid #81baa8;border-radius:3px;background:#071d25dc;color:#c7f4e3;padding:12px 18px;font:600 13px DM,sans-serif;letter-spacing:.025em}
+#invite small{font:12px DM,sans-serif;color:#bcd5d7;text-transform:none;letter-spacing:0}
+#invite #enable,#actions #finish,#invite button:hover,#actions button:hover,#save:hover{background:#b3f2dc;color:#041f24}
+#enable:before{box-shadow:none}
+#actions{position:absolute;top:74%;width:100%;margin:0}
+#status{top:10%;font:600 clamp(22px,4.4vh,45px)/1 Teko,sans-serif;letter-spacing:.04em}
+.tracking:not(.below) #hint{bottom:9%;color:#dbf5e9}
+.choosing #invite{z-index:3;background:#03191ffa;padding:30px 6px;width:min(100%,580px);border:1px solid #39857b}
+#save{position:absolute;right:4vw;top:14%}
+.deep #title h1{font:600 min(5vh,7vw)/1 Teko,sans-serif}
+.deep #title{bottom:17%;top:auto}
+.deep #hint{top:10%}
+.portrait #title{bottom:16.5%}
+.portrait #view{bottom:9%}
+.portrait #explore{bottom:3%}
+@media(max-width:640px){
+ #invite div{gap:5px}
+ #invite button,#save{font-size:12px;padding:11px 8px}
+ #invite p{max-width:88vw}
+ #status{top:9%}
+ #save{top:14%;padding:7px}
+ .deep #hint{top:8%}
+ #actions{top:75%}
+ .portrait #explore{bottom:5%;padding:3px}
+ .portrait #view{bottom:10%}
+ .portrait #title{bottom:17%}
+ .tracking:not(.below) #hint{bottom:9%;font-size:13px}
+}
+@media(max-height:560px){
+ #invite{top:28%}#invite div{margin:5px auto}#invite button{padding:6px}
+ #status{top:10%;font-size:18px}#actions button{padding:6px}
+ #hint{bottom:5%}
+ .deep #title,.portrait #title{bottom:14%}
+ .portrait #view{bottom:3%}
+ .portrait #explore{left:74%;bottom:2%}
+}
+
+.portrait #title{top:auto;bottom:16%;transform:translateX(-50%)}
+.portrait #title h1{font-size:min(4.2vh,6.6vw);margin:0}
+#status{font-size:min(3.8vh,6vw)}
+body:not(.tracking) main:not(.deep) #hint{bottom:9%}
+@media(max-width:600px){.portrait #title{bottom:17%}.portrait #save{top:13%;font-size:11px}}
+@media(max-height:540px){.portrait #title{bottom:13%}}
+
+.portrait #explore{bottom:5.7%}
+@media(max-width:600px){
+ .deep #view{font-size:18px}
+ .portrait #explore{bottom:6.4%}
+ .portrait #title{bottom:17.5%}
+ .portrait #view{bottom:10.7%}
+}
+@media(max-height:540px){.portrait #explore{bottom:2%;left:78%}}

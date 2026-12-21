@@ -15,11 +15,11 @@ function newVisit() {
  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
  let layoutIndex = 0
  try {
-   const previous = JSON.parse(sessionStorage.getItem('invisible.formation-v1') || 'null')
+   const previous = JSON.parse(sessionStorage.getItem('shadow.formation-v1') || 'null')
    if (Number.isInteger(previous?.layoutIndex)) {
      layoutIndex = (previous.layoutIndex + 1) % layouts.length
    }
-   sessionStorage.setItem('invisible.formation-v1',JSON.stringify({layoutIndex}))
+   sessionStorage.setItem('shadow.formation-v1',JSON.stringify({layoutIndex}))
  } catch { /* The scene also works with browser storage disabled. */ }
  return {seed,layoutIndex}
 }
@@ -83,14 +83,14 @@ scene.add(stars)
 const deep=new T.Group();deep.position.z=-25;scene.add(deep)
 const low=(navigator.hardwareConcurrency||4)<=4 || (navigator.deviceMemory||8)<=4
 const pit=createPit(scene,portal,low,reduced)
-const presence=createPresence(scene,low,reduced)
+const presence=createPresence(scene,low,reduced,soundscape)
 let returning=false, fresh=false
 function resize(){
  w=innerWidth;h=innerHeight;unit=11.547/h;radius=Math.min(w*(w<h?.36:.24),h*.385);ry=Math.min(h*.083,radius*.33)
  cam.aspect=w/h;cam.updateProjectionMatrix();render.setPixelRatio(Math.min(devicePixelRatio,low?1:1.6));render.setSize(w,h)
  items.forEach((o,i)=>{
-  o.x=w/2+(i-1)*Math.min(w*.305,h*.32);o.y=h*.733
-  o.size=Math.min(h*.166,w*.25)*[1.15,.93,1.32][i]
+  o.x=w/2+(i-1)*Math.min(w*.305,h*.32);o.y=h*.798
+  o.size=Math.min(h*.116,w*.22)*[1.15,.93,1.32][i]
   Object.assign(o.btn.style,{left:o.x+'px',top:o.y+'px',width:Math.min(w*.29,o.size*1.15)+'px',height:o.size*1.17+'px'})
  })
 }
@@ -166,7 +166,7 @@ Promise.all(scans.map(load)).then(loaded=>{
   const btn=document.createElement('button');btn.className='hit';btn.ariaLabel='Discard '+scans[i].label.toLowerCase();main.append(btn)
   const o={obj,btn,i};items.push(o)
   btn.onpointerdown=e=>{
-   if(returning||phase!=='ready'||drag||e.button!==0)return
+   if(returning||presence.pending||phase!=='ready'||drag||e.button!==0)return
    btn.setPointerCapture(e.pointerId);drag={o,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp}
   }
   btn.onpointermove=e=>{
@@ -182,20 +182,21 @@ Promise.all(scans.map(load)).then(loaded=>{
   btn.onpointercancel=()=>drag=null
   btn.onclick=e=>{if(e.detail===0)discard(o,o.x,o.y)}
  })
- resize();reset()
+ resize();reset();document.body.classList.add('loaded')
 }).catch(e=>{console.error(e);hint.textContent='Scans unavailable. Reload to retry.'})
-function inside(x,y){return Math.hypot((x-w/2)/radius,(y-h/2)/(ry+23))<1.08}
+const pitCenter=()=>h/2+1.83/unit
+function inside(x,y){return Math.hypot((x-w/2)/radius,(y-pitCenter())/(ry+23))<1.08}
 function count(){
  $('#count').textContent=order.length+' / 3 discarded'
  document.querySelectorAll('#bars b').forEach((b,i)=>b.classList.toggle('done',i<order.length))
 }
 function discard(o,x,y,event){
- if(returning||o.drop||phase!=='ready')return
- const dx=event?x-drag.sx:w/2-o.x, dy=event?drag.sy-y:o.y-h/2
+ if(returning||o.drop||phase!=='ready'||presence.pending)return
+ const dx=event?x-drag.sx:w/2-o.x, dy=event?drag.sy-y:o.y-pitCenter()
  const heading=Math.atan2(dx,dy)+((x-w/2)/radius)*(event?1.3:0)
  const force=event?clamp(Math.hypot(dx,dy)/h*950/Math.max(1,event.timeStamp-drag.t),.06,1):[.42,.72,.95][o.i]
  $('#invite').hidden=true
- o.drop={x,y,heading,force,t:performance.now()};o.btn.hidden=true;order.push(o);count()
+ o.drop={x,y,heading,force,t:performance.now()};o.btn.hidden=true;order.push(o);presence.addLayer(o);count()
  soundscape.play(['plastic','metal','shoe'][o.i],clamp(Math.sin(heading),-.8,.8),.65+.35*force)
  if(order.length===3){shapeWaste();phase='wait';hint.textContent=''}
 }
@@ -219,14 +220,14 @@ function reset(){
  fresh=true
  waveStart=0;diveProgress=0
  pit.fresh(models);presence.attach(models);presence.reset()
- document.body.classList.remove('tracking','below')
+ document.body.classList.remove('tracking','below','portrait');$('#save').hidden=true
  $('#explore').hidden=true
  outside=false; pull=0; view.hidden=true; echoes=0
  cam.far=100; cam.updateProjectionMatrix()
  soundscape.setBelow(false)
  phase='ready';order=[];drag=look=null;pitch=yaw=0;count()
- main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='The Invisible You'
- hint.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 12V6a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3.2 0v4a6 6 0 0 1-6 6h-2q-3 0-5-3l-4-6q0-3 4 0Z"/></svg>Drag each object into the void or tap it.'
+ main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='The Waste Shadow'
+ hint.textContent='Choose how to make your shadow.'
  clearOverflow();scene.fog=null;render.domElement.style.cursor=''
  items.forEach(o=>{o.drop=null;o.btn.hidden=false;scene.add(o.obj)})
 }
@@ -242,16 +243,16 @@ $('#expand').onclick=async()=>{
  else await document.documentElement.requestFullscreen()
 }
 function caption(){
- const name=['Current','Pile','Orbit'][visit.layoutIndex]
- title.firstElementChild.textContent=outside?name+' / Your three throws':presence.seen?'You’re part of it.':'You moved it out of sight.'
- view.textContent=outside?'Return inside ↘':'Step back ↗'
+ const name='This is what you left behind.'
+ title.firstElementChild.textContent=outside?name:'You’re part of it.'
+ view.textContent=outside?'Return inside ↘':'Step back · Reveal my shadow ↗'
  hint.textContent=outside?'Drag to turn your sculpture.':'Tap to push. Drag to throw. Drag empty space to look around.'
 }
 view.onclick=()=>{
  if(phase!=='deep'||look)return
  if(returning)return
  if(outside){restart();return}
- outside=true
+ outside=true;pitch=yaw=0;document.body.classList.add('portrait')
  $('#explore').hidden=false
  caption()
  soundscape.play('arrival')
@@ -259,7 +260,7 @@ view.onclick=()=>{
 
 $('#explore').onclick=()=>{
  if(!outside||returning||look)return
- outside=false;$('#explore').hidden=true;caption();soundscape.play('dive')
+ outside=false;pitch=yaw=0;document.body.classList.remove('portrait');$('#save').hidden=true;$('#explore').hidden=true;caption();soundscape.play('dive')
 }
 const overflow = new T.Group()
 scene.add(overflow)
@@ -478,13 +479,14 @@ function frame(now){
    }
  }
  const zoom=ease(pull)
- cam.rotation.set(pitch-.32*zoom,yaw,reduced?0:Math.sin(p*Math.PI)*.14,'YXZ')
- cam.position.set(0,0,zoom*49/Math.min(1,cam.aspect*1.29)).applyQuaternion(cam.quaternion)
+ cam.rotation.set(pitch,yaw,reduced?0:Math.sin(p*Math.PI)*.14,'YXZ')
+ cam.position.set(0,0,zoom*49).applyQuaternion(cam.quaternion)
  cam.position.z+=z
  const far=Math.max(100,cam.position.length()+65)
  if(cam.far!==far){cam.far=far;cam.updateProjectionMatrix()}
  portal.visible=z>0;deep.visible=z<.1;scene.background=z<.1?worldColor:null
  const hot=drag&&inside(drag.x,drag.y)
+ portal.position.y=-1.83*(1-travel)
  portal.scale.set(radius*unit,ry*unit*(hot?1.25:1)+travel*radius*unit*2,1)
  ring.rotation.z=t*.14+travel*3
  
@@ -492,7 +494,8 @@ function frame(now){
  const sinceDrop = last ? now - last.drop.t : Infinity
  const pulse = reduced ? 0 : Math.max(0, 1 - Math.abs(sinceDrop - 710) / 420)
  pit.update(t,cam.aspect,radius*unit,ry*unit,pulse,order.length,travel)
- presence.frame(now,order.length,pulse,phase==='ready'||phase==='wait',cam.aspect)
+ presence.frame(now,cam.aspect,phase==='ready'||phase==='wait')
+ if(below){presence.sculpture(zoom,cam.aspect);deep.visible=zoom<.55;$('#save').hidden=!outside||zoom<.99}
  ring.material.color.setScalar((hot ? 2 : 1) + pulse * 3)
  if (phase === 'overflow' || diving) {
    const surge = Math.min(1, (now - waveStart) / 1200)
@@ -509,7 +512,7 @@ function frame(now){
    const held=drag?.o===o,d=o.drop,k=d?clamp((now-d.t)/(reduced?120:710),0,1):0
    let x=held?drag.x:d?d.x:o.x,y=held?drag.y:d?d.y:o.y+Math.sin(t*1.5+o.i*2)*5
    o.obj.visible=k<1
-   o.obj.position.set((x-w/2)*unit*(1-ease(k)),(h/2-y)*unit*(1-ease(k)),.04)
+   o.obj.position.set((x-w/2)*unit*(1-ease(k)),(h/2-y)*unit*(1-ease(k))-1.83*ease(k),.04)
    o.obj.scale.setScalar(unit*o.size*(1-k*k)*(held?1.16:1))
    o.obj.rotation.set([.08,.2,.27][o.i],[-.4,-.55,.15][o.i]+Math.sin(t*.67+o.i)*.26+k*4,[-.36,.28,-.18][o.i]+k*2)
   }
@@ -517,7 +520,8 @@ function frame(now){
   if (phase === 'ready' && order.length === 2 && sinceDrop >= 710 && !reduced && waveStart < last.drop.t) {
     launchWave(now, false)
   }
-  if (phase === 'wait' && (!presence.seen || sinceDrop>1040) && items.every(item => !item.obj.visible)) {
+  if (phase === 'wait' && presence.done && items.every(item => !item.obj.visible)) {
+    document.body.classList.remove('tracking','shaking');document.body.classList.add('below')
     phase = 'overflow'
     title.style.opacity = 0
     if (reduced) beginDive(now)
@@ -551,6 +555,8 @@ function frame(now){
       }
       mesh.rotation.y = mesh.userData.baseYaw + elapsed*.08
     }
+    // Pull the loose material inward before the frozen figure resolves.
+    if(zoom>0&&!moving.has(mesh))mesh.position.multiplyScalar(1-ease(clamp(zoom/.55,0,1)))
     const far=detail.get(mesh.full)
     if(far)mesh.surface.geometry=mesh.position.distanceToSquared(localEye)>121?far:mesh.full
     // Exclude the camera corridor during descent, including the rear arcs.
@@ -560,6 +566,16 @@ function frame(now){
  }
  if (phase === 'deep') drift(now)
  render.render(scene,cam)
+}
+$('#save').onclick=()=>{
+ if(!outside||pull<.99)return
+ render.render(scene,cam)
+ canvas.toBlob(blob=>{
+   if(!blob)return
+   const url=URL.createObjectURL(blob),link=document.createElement('a')
+   link.download='AWAY-Waste-Shadow.png';link.href=url;link.click()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+ })
 }
 render.setAnimationLoop(frame)
 

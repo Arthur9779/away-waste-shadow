@@ -26,7 +26,7 @@ export function createPit(scene,portal,low,still){
  const attr=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
  const grit=new T.Points(new T.BufferGeometry().setAttribute('position',attr),
    new T.PointsMaterial({size:.027,color:0xa3dcca,transparent:true,opacity:.72,depthWrite:false}))
- grit.renderOrder=3;grit.frustumCulled=false;drift.add(grit)
+ grit.position.y=-1.83;grit.renderOrder=3;grit.frustumCulled=false;drift.add(grit)
  const scraps=[]
  function fresh(models){
    if(!scraps.length)for(let i=0;i<(low?16:32);i++){
