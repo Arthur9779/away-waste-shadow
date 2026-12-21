@@ -1,3 +1,5 @@
+import {createPit} from './pit.js'
+import {createPresence} from './presence.js'
 import {createSoundscape} from './soundscape.js'
 import * as T from 'three'
 import {load,scans} from './scans.js'
@@ -13,17 +15,17 @@ function newVisit() {
  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
  let layoutIndex = 0
  try {
-   const previous = JSON.parse(sessionStorage.getItem('away.formation-v1') || 'null')
+   const previous = JSON.parse(sessionStorage.getItem('invisible.formation-v1') || 'null')
    if (Number.isInteger(previous?.layoutIndex)) {
      layoutIndex = (previous.layoutIndex + 1) % layouts.length
    }
-   sessionStorage.setItem('away.formation-v1',JSON.stringify({layoutIndex}))
+   sessionStorage.setItem('invisible.formation-v1',JSON.stringify({layoutIndex}))
  } catch { /* The scene also works with browser storage disabled. */ }
  return {seed,layoutIndex}
 }
 
-const visit = newVisit()
-const layout = layouts[visit.layoutIndex]
+let visit = newVisit()
+let layout = layouts[visit.layoutIndex]
 let randomState = visit.seed
 function layoutRandom() {
  randomState = (Math.imul(randomState,1664525) + 1013904223) >>> 0
@@ -79,9 +81,13 @@ for(let i=0;i<6200;i++)dust.push((rand()-.5)*50,(rand()-.5)*34,rand()*48-39)
 const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(dust,3)),new T.PointsMaterial({color:0x96fafa,size:.025,opacity:.64,transparent:true,depthWrite:false,fog:false}))
 scene.add(stars)
 const deep=new T.Group();deep.position.z=-25;scene.add(deep)
+const low=(navigator.hardwareConcurrency||4)<=4 || (navigator.deviceMemory||8)<=4
+const pit=createPit(scene,portal,low,reduced)
+const presence=createPresence(scene,low,reduced)
+let returning=false, fresh=false
 function resize(){
  w=innerWidth;h=innerHeight;unit=11.547/h;radius=Math.min(w*(w<h?.36:.24),h*.385);ry=Math.min(h*.083,radius*.33)
- cam.aspect=w/h;cam.updateProjectionMatrix();render.setPixelRatio(Math.min(devicePixelRatio,1.6));render.setSize(w,h)
+ cam.aspect=w/h;cam.updateProjectionMatrix();render.setPixelRatio(Math.min(devicePixelRatio,low?1:1.6));render.setSize(w,h)
  items.forEach((o,i)=>{
   o.x=w/2+(i-1)*Math.min(w*.305,h*.32);o.y=h*.733
   o.size=Math.min(h*.166,w*.25)*[1.15,.93,1.32][i]
@@ -89,7 +95,7 @@ function resize(){
  })
 }
 onresize=resize;resize()
-const copies = 28
+const copies = low?16:28
 // Each throw owns one moving strand. Keep the same scatter on restart.
 function shapeWaste(){
  randomState=visit.seed
@@ -160,7 +166,7 @@ Promise.all(scans.map(load)).then(loaded=>{
   const btn=document.createElement('button');btn.className='hit';btn.ariaLabel='Discard '+scans[i].label.toLowerCase();main.append(btn)
   const o={obj,btn,i};items.push(o)
   btn.onpointerdown=e=>{
-   if(phase!=='ready'||drag||e.button!==0)return
+   if(returning||phase!=='ready'||drag||e.button!==0)return
    btn.setPointerCapture(e.pointerId);drag={o,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp}
   }
   btn.onpointermove=e=>{
@@ -184,27 +190,47 @@ function count(){
  document.querySelectorAll('#bars b').forEach((b,i)=>b.classList.toggle('done',i<order.length))
 }
 function discard(o,x,y,event){
- if(o.drop||phase!=='ready')return
+ if(returning||o.drop||phase!=='ready')return
  const dx=event?x-drag.sx:w/2-o.x, dy=event?drag.sy-y:o.y-h/2
  const heading=Math.atan2(dx,dy)+((x-w/2)/radius)*(event?1.3:0)
  const force=event?clamp(Math.hypot(dx,dy)/h*950/Math.max(1,event.timeStamp-drag.t),.06,1):[.42,.72,.95][o.i]
+ $('#invite').hidden=true
  o.drop={x,y,heading,force,t:performance.now()};o.btn.hidden=true;order.push(o);count()
  soundscape.play(['plastic','metal','shoe'][o.i],clamp(Math.sin(heading),-.8,.8),.65+.35*force)
  if(order.length===3){shapeWaste();phase='wait';hint.textContent=''}
 }
+function restart(){
+ if(returning||items.length<3)return
+ returning=true
+ document.body.classList.add('returning')
+ setTimeout(()=>{
+   reset()
+   document.body.classList.remove('returning')
+   returning=false
+ },reduced?0:380)
+}
 function reset(){
  if(items.length<3)return
  resetMotion()
+ if(fresh){
+   visit=newVisit();layout=layouts[visit.layoutIndex];randomState=visit.seed
+   swarm.forEach(obj=>{obj.rotation.set(rand()*TAU,rand()*TAU,rand()*TAU);obj.userData.baseYaw=obj.rotation.y})
+ }
+ fresh=true
+ waveStart=0;diveProgress=0
+ pit.fresh(models);presence.attach(models);presence.reset()
+ document.body.classList.remove('tracking','below')
+ $('#explore').hidden=true
  outside=false; pull=0; view.hidden=true; echoes=0
  cam.far=100; cam.updateProjectionMatrix()
  soundscape.setBelow(false)
  phase='ready';order=[];drag=look=null;pitch=yaw=0;count()
- main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='Discard & Accumulation'
+ main.className='';title.style.opacity=1;title.firstElementChild.textContent='AWAY';title.lastElementChild.textContent='The Invisible You'
  hint.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 12V6a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3.2 0v4a6 6 0 0 1-6 6h-2q-3 0-5-3l-4-6q0-3 4 0Z"/></svg>Drag each object into the void or tap it.'
  clearOverflow();scene.fog=null;render.domElement.style.cursor=''
  items.forEach(o=>{o.drop=null;o.btn.hidden=false;scene.add(o.obj)})
 }
-$('#reset').onclick=reset
+$('#reset').onclick=restart
 const view=$('#view')
 let outside=false, pull=0, echoes=0
 $('#menu').onclick=()=>$('#links').showModal()
@@ -217,17 +243,24 @@ $('#expand').onclick=async()=>{
 }
 function caption(){
  const name=['Current','Pile','Orbit'][visit.layoutIndex]
- title.firstElementChild.textContent=outside?name+' / Your three throws':'You moved it out of sight.'
+ title.firstElementChild.textContent=outside?name+' / Your three throws':presence.seen?'You’re part of it.':'You moved it out of sight.'
  view.textContent=outside?'Return inside ↘':'Step back ↗'
  hint.textContent=outside?'Drag to turn your sculpture.':'Tap to push. Drag to throw. Drag empty space to look around.'
 }
 view.onclick=()=>{
  if(phase!=='deep'||look)return
- outside=!outside
+ if(returning)return
+ if(outside){restart();return}
+ outside=true
+ $('#explore').hidden=false
  caption()
- soundscape.play(outside?'arrival':'dive')
+ soundscape.play('arrival')
 }
 
+$('#explore').onclick=()=>{
+ if(!outside||returning||look)return
+ outside=false;$('#explore').hidden=true;caption();soundscape.play('dive')
+}
 const overflow = new T.Group()
 scene.add(overflow)
 let diveProgress = 0
@@ -351,7 +384,7 @@ function pick(x,y) {
  return obj
 }
 canvas.onpointerdown = event => {
- if (phase !== 'deep' || look) return
+ if (returning || phase !== 'deep' || look) return
  const {pointerId,clientX:x,clientY:y} = event
  canvas.setPointerCapture(pointerId)
  const obj = outside || pull>0 || event.shiftKey ? null : pick(x,y)
@@ -458,6 +491,8 @@ function frame(now){
  const last = order.at(-1)
  const sinceDrop = last ? now - last.drop.t : Infinity
  const pulse = reduced ? 0 : Math.max(0, 1 - Math.abs(sinceDrop - 710) / 420)
+ pit.update(t,cam.aspect,radius*unit,ry*unit,pulse,order.length,travel)
+ presence.frame(now,order.length,pulse,phase==='ready'||phase==='wait',cam.aspect)
  ring.material.color.setScalar((hot ? 2 : 1) + pulse * 3)
  if (phase === 'overflow' || diving) {
    const surge = Math.min(1, (now - waveStart) / 1200)
@@ -482,7 +517,7 @@ function frame(now){
   if (phase === 'ready' && order.length === 2 && sinceDrop >= 710 && !reduced && waveStart < last.drop.t) {
     launchWave(now, false)
   }
-  if (phase === 'wait' && items.every(item => !item.obj.visible)) {
+  if (phase === 'wait' && (!presence.seen || sinceDrop>1040) && items.every(item => !item.obj.visible)) {
     phase = 'overflow'
     title.style.opacity = 0
     if (reduced) beginDive(now)
@@ -490,7 +525,7 @@ function frame(now){
   }
   if (phase === 'overflow' && now - waveStart >= 1320) beginDive(now)
  }else{
-  scene.fog??=new T.FogExp2(worldColor,.072);scene.fog.density= .072*(1-zoom)+.06*(1-travel)
+  if(!scene.fog?.color.equals(worldColor))scene.fog=new T.FogExp2(worldColor,.072);scene.fog.density= .072*(1-zoom)+.06*(1-travel)
   for(const [i,o] of order.entries()){
    if (moving.has(o.obj)) continue
    o.obj.visible=i !== 2 || p > .68
