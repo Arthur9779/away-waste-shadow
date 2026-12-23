@@ -1,0 +1,124 @@
+:root{
+  --heading:clamp(29px,min(3.1vw,4.95svh),42px);
+  --section-title:clamp(32px,4vw,54px);
+}
+/* The opening enlargement is a transform, so the final grid never shifts. */
+main :is(h1,h3){font-size:var(--heading)!important;line-height:1.1!important}
+.lead h1{width:max-content;max-width:100%;transform-origin:center;position:relative;z-index:12}
+.lead h1 span{display:block;width:max-content}
+.opening .dispatch{overflow:visible;background:transparent}
+.opening .lead h1{visibility:hidden}
+.opening :is(.masthead,.reading-line,.lead>p,.lead-links,.matter,main>section:not(.dispatch),.footer){opacity:0;pointer-events:none}
+.opening .spread{border-color:transparent}
+.opening.arriving :is(.masthead,.reading-line,.lead>p,.lead-links,.matter,main>section:not(.dispatch),.footer){animation:appear .5s both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+@media(max-width:850px){.spread .lead{grid-row:1}.spread .matter{grid-row:2}}
+/* Keep the arc anchored at both edges in the resting and expanded states. */
+@media(min-width:761px){
+ #journey .journey-timeline:before,#journey .journey-timeline.showing:before{
+   inset:8% calc(50% - 51vw) 0;transform:none;
+   background:radial-gradient(ellipse 88% 112% at 50% 116%,transparent 65%,#75d9d6 65.2%,#174953 65.5%,#367b80 94%,#85f3eb 94.2%,transparent 94.5%,transparent 98%,#7fffe977 98.2%,transparent 98.4%);
+   transition:opacity .5s}
+ #journey .journey-timeline.showing:before{opacity:.16}
+ #journey .journey-timeline{margin-top:1.5svh}
+}
+#journey .chapter-content>p:first-child{margin-top:0}
+#journey .journey-end{padding-inline:0}
+#vietnam .section-head,#journey .section-head{margin-bottom:2svh}
+.material-header h2{max-width:100%}
+@media(min-width:951px){
+ #research .material-header > :is(h2,p){align-self:center;margin-block:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scan-copy{position:relative}
+ .scan-copy .glyph{opacity:0}
+ .scan-copy.writing .glyph{animation:printGlyph .15s var(--delay) both}
+ .scan-copy.writing:after{content:"";position:absolute;pointer-events:none;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#9cfff4 22%,#71cbc8 70%,transparent);box-shadow:0 0 9px #6ef6ed;animation:readLine 1.05s ease-in-out both}
+ @keyframes printGlyph{from{opacity:0;color:#92f8ea}to{opacity:1;color:inherit}}
+ @keyframes readLine{0%{opacity:0;top:0}14%,80%{opacity:.85}100%{opacity:0;top:100%}}
+}
+
+/* A fixed pitch keeps the four ID columns aligned even with repeated ones. */
+#team li span{
+  font: 600 clamp(15px,1.28vw,18px)/1.3 "Liberation Mono",Consolas,monospace;
+  letter-spacing:.015em;
+  flex:none;
+}
+.lead h1 > span{position:relative}
+.lead h1 .assembling{color:transparent}
+.assembling .fragment{
+  position:absolute;
+  inset:0;
+  font:inherit;
+  letter-spacing:inherit;
+  pointer-events:none;
+  color:#eef9fa;
+  animation:assemble .64s cubic-bezier(.18,.8,.21,1) var(--lag) both;
+}
+@keyframes assemble{
+  from{opacity:0;transform:translate(var(--dx),var(--dy));color:#83fff3}
+  32%{opacity:1;text-shadow:.06em 0 #35bab6;color:#83fff3}
+  78%{transform:translate(-.012em,0);text-shadow:0 0 .12em #8affec}
+  to{opacity:1;transform:none;text-shadow:none}
+}
+.opening .lead h1:after{
+  content:"";position:absolute;inset:-12% 0 auto;height:1px;
+  background:linear-gradient(90deg,transparent,#b6fffb,transparent);
+  box-shadow:0 0 .1em #74fff4;
+  animation:scanTitle 1.1s ease-in-out both;
+}
+@keyframes scanTitle{
+  0%{opacity:0}25%,70%{opacity:.85}100%{opacity:0;top:110%}
+}
+
+#team{scroll-margin-top:76px}
+html{overflow-x:clip}
+
+/* All nine section titles share a single responsive scale. */
+main h2{
+  font-size:var(--section-title)!important;
+  line-height:1.08!important;
+  text-wrap:balance;
+}
+
+/* The campaign wordmark keeps its original face. */
+@font-face{
+  font-family:Teko;
+  src:url("fonts/Teko-SemiBold.woff") format("woff");
+  font-weight:600;
+  font-display:swap;
+}
+main section h2, #journey .preview-title, #action .cta-label{
+  font-family:Teko,DM,sans-serif!important;
+  font-weight:600!important;
+  letter-spacing:.01em!important;
+}
+#action .cta-label{
+  text-transform:uppercase;
+  font-size:clamp(21px,1.7vw,28px);
+  line-height:1;
+  margin:0 0 .6em;
+}
+main .goal-mark strong,main .stat,main .abroad article>strong,
+#journey .chapter-number,main .choices div>span{
+  letter-spacing:.015em!important;
+  font-variant-numeric:tabular-nums;
+  font-kerning:none;
+}
+main .stat span{letter-spacing:0!important}
+main .stat span:not(.prefix){margin-inline-start:.2em}
+main .stat span.prefix{margin-inline-end:.16em}
+#journey .preview-title{display:block;font-size:clamp(23px,2vw,32px);line-height:1.05}
+#journey .chapter-content>*{margin:0}
+#journey .chapter-content>*+*{margin-top:.55em}
+#journey .chapter-content .underlink{display:inline-block}
+@media(min-width:761px){
+ #journey .chapter-panel-inner{gap:clamp(8px,1.4svh,16px)}
+ #journey .chapter-panel .image-frame:not(.material-mosaic){height:clamp(125px,26svh,340px);aspect-ratio:auto}
+ #journey .chapter-panel .image-frame:not(.material-mosaic) img{object-fit:contain;height:100%;max-width:100%;width:auto}
+ #journey .chapter-content p:not(.kicker){font-size:clamp(15px,1.83svh,19px);line-height:1.38}
+}
+@media(min-width:761px) and (max-width:1050px){
+ #journey .journey-timeline.showing{min-height:580px}
+}
+#journey .chapter-title{font-family:Teko,DM,sans-serif;letter-spacing:.01em;font-weight:600}

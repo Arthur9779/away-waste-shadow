@@ -460,7 +460,7 @@ function drift(now) {
    state.velocity.multiplyScalar(Math.exp(-2*dt))
  }
 }
-function frame(now){
+function frame(now, sketch){
  const t=reduced?0:now*.001,diving=phase==='dive',below=phase==='deep'
  if (diving) {
    const delta = Math.max(0, now - start)
@@ -493,7 +493,7 @@ function frame(now){
  const last = order.at(-1)
  const sinceDrop = last ? now - last.drop.t : Infinity
  const pulse = reduced ? 0 : Math.max(0, 1 - Math.abs(sinceDrop - 710) / 420)
- pit.update(t,cam.aspect,radius*unit,ry*unit,pulse,order.length,travel)
+ pit.update(t,cam.aspect,radius*unit,ry*unit,pulse,order.length,travel,sketch)
  presence.frame(now,cam.aspect,phase==='ready'||phase==='wait')
  if(below){presence.sculpture(zoom,cam.aspect);deep.visible=zoom<.55;$('#save').hidden=!outside||zoom<.99}
  ring.material.color.setScalar((hot ? 2 : 1) + pulse * 3)
@@ -577,5 +577,15 @@ $('#save').onclick=()=>{
    setTimeout(()=>URL.revokeObjectURL(url),30000)
  })
 }
-render.setAnimationLoop(frame)
+// p5 instance mode owns the animation clock and the evolving flow field.
+// Three.js shares this clock and draws the textured scans on its WebGL canvas.
+// p5.js 1.11.3 (Processing Foundation), https://p5js.org/reference/p5/noise/
+new p5(sketch => {
+  sketch.setup = () => {
+    sketch.noCanvas()
+    sketch.frameRate(30)
+    sketch.noiseSeed(visit.seed)
+  }
+  sketch.draw = () => frame(performance.now(), sketch)
+})
 

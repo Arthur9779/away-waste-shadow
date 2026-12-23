@@ -1,0 +1,63 @@
+/* One common pair of columns for the sticky heading and every material. */
+@media(min-width:1000px) and (min-height:690px){
+ .motion-ready #research .material-run{margin-inline:0;height:325svh}
+ .motion-ready #research .material-sticky{gap:2.5svh;background:transparent}
+ .motion-ready #research :is(.material-header,.material){display:grid;grid-template-columns:47% 47%;align-items:start;gap:6%;padding:0;margin:0;background:transparent}
+ .motion-ready #research .material-header{padding-bottom:2svh;border-bottom:1px solid var(--line)}
+ .material-header h2{font-size:clamp(28px,min(3vw,4.45svh),44px);text-wrap:balance}
+ .material-header p{font-size:clamp(16px,1.9svh,19px);max-width:46ch;line-height:1.42}
+ .motion-ready #research .material-nav{margin:0}
+ .motion-ready #research .material-nav button{padding:1.2svh 0}
+ .motion-ready #research .material :is(.image-frame,.plastic-visual){aspect-ratio:auto;height:47svh;width:100%}
+ .motion-ready #research .material .stat{font-size:clamp(52px,8svh,90px);margin:1.3svh 0}
+ .motion-ready #research .material h3{font-size:clamp(22px,3.3svh,35px);line-height:1.1;margin-bottom:1.5svh}
+ .material .kicker{margin:0}
+ .material p:not(.fine,.kicker){font-size:clamp(16px,1.9svh,19px);line-height:1.42}
+ .material .meter{margin:1.7svh 0 5px;height:12px}
+ .material .source{margin-top:1.3svh;font-size:14px;line-height:1.35}
+ .material figcaption{padding-top:6px}
+}
+.abroad{padding-block:clamp(46px,9svh,96px);border-bottom:1px solid var(--line)}
+.abroad h2{font-size:clamp(28px,3vw,44px)}
+.places{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:5svh}
+.places article{border-top:1px solid var(--accent);padding-top:22px}
+.places h3{font-size:22px}
+.places strong{display:block;color:var(--accent);font-size:clamp(30px,3.4vw,49px);letter-spacing:-.05em;margin:12px 0}
+.places p{font-size:17px;line-height:1.52}
+#team li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:clamp(18px,1.8vw,26px)}
+#team li span{font-size:16px;font-weight:500;color:#94dbd5;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.places{grid-template-columns:1fr;gap:28px}.places strong{margin:5px 0}#team li span{font-size:14px}}
+/* Cards travel from the arc into a left-hand reading position. */
+@media(min-width:761px){
+ #journey .journey-timeline{height:66svh;min-height:440px;display:block;isolation:isolate}
+ #journey .journey-timeline:before{content:"";position:absolute;inset:10% calc(50% - 50vw) 0;pointer-events:none;transition:opacity .45s,transform .7s var(--ease);background:radial-gradient(ellipse 78% 135% at center 139%,transparent 69%,#60e6db80 69.2%,#19565c 69.4%,#367b80 94%,#85f3eb 94.2%,transparent 94.5%,transparent 98%,#7fffe977 98.2%,transparent 98.4%)}
+ #journey .showing:before{opacity:.17;transform:translateX(-37%) scale(.8)}
+ #journey .chapter:nth-child(1){--x:3%;--tilt:-15deg;--y:27%}
+ #journey .chapter:nth-child(2){--x:27%;--tilt:-5deg;--y:12%}
+ #journey .chapter:nth-child(3){--x:51%;--tilt:5deg;--y:12%}
+ #journey .chapter:nth-child(4){--x:75%;--tilt:15deg;--y:27%}
+ #journey .chapter h3{position:absolute;width:22%;height:min(24vw,36svh);top:var(--y);left:var(--x);transform:rotate(var(--tilt));transition:all .5s var(--ease)}
+ #journey .chapter-toggle{height:100%;color:#e8f7f7}
+ #journey .chapter .spin{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:start;border-radius:22% 9% 22% 9%;border:1px solid #99efe7aa;background:linear-gradient(140deg,#39777c,#0c303b 52%,#061d27);padding:11%;box-shadow:0 16px 34px #00161e85;clip-path:none}
+ #journey .chapter-number{font-size:clamp(24px,min(3vw,5svh),45px)}
+ #journey .chapter-title{font-size:clamp(18px,min(2vw,3.3svh),32px);text-wrap:balance}
+ #journey .chapter-plus{align-self:end}
+ #journey .is-open h3{left:2%;top:5%;height:min(41svh,360px);width:29%;transform:none;transition-delay:.49s;z-index:4}
+ #journey .is-open .spin{color:#062027;background:linear-gradient(135deg,#c9fff3,#6cc6c4);animation:flipCard .54s ease-in-out both;box-shadow:0 0 38px #7fffea45}
+ #journey .showing .chapter:not(.is-open) h3{width:10%;height:9svh;left:var(--slot);top:76%;transform:none}
+ #journey .showing .chapter:not(.is-open) .spin{border-radius:8px;justify-content:center;align-items:center;padding:0}
+ #journey .showing .chapter:not(.is-open) .chapter-number{font-size:22px}
+ #journey .showing .chapter:not(.is-open) :is(.chapter-title,.chapter-plus){position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ #journey .showing .chapter:not(.is-open) button:hover .spin{border-color:white}
+ #journey .chapter-panel{width:55%;right:2%}
+ #journey .chapter-panel-inner{animation-delay:.85s}
+ #journey .is-open .image-frame:after{animation-delay:.92s}
+ #journey .chapter-panel .image-frame{width:100%;height:30svh;background:transparent;outline:0}
+ #journey .chapter-panel .image-frame img{object-position:left center}
+ #journey .chapter-panel .image-frame:not(.material-mosaic){width:fit-content;max-width:100%}
+ #journey .chapter-panel .image-frame:not(.material-mosaic) img{width:auto;max-width:100%}
+ #journey .chapter-panel .material-mosaic{aspect-ratio:auto}
+ @keyframes flipCard{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+}
+@media(prefers-reduced-motion:reduce){#journey *{transition:none!important}}
+.material-viewport .image-frame{outline-offset:-1px}#journey .chapter:not(.is-open) .chapter-number{color:inherit}

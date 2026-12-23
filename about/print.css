@@ -67,6 +67,3 @@ h2,.section-head h2,.journey-end h3,.team h2,.action h2{font-size:clamp(30px,3.6
 @media(min-width:851px){.spread{padding-block:2vw 3vw;min-height:calc(94svh - 70px)}}
 @media(max-width:850px){.matter{grid-row:1;width:min(100%,460px);margin:auto}.dispatch{background:radial-gradient(ellipse 60% 36% at 50% 25%,#185158,transparent),#05191f}.spread{padding-top:12px;gap:24px}.lead h1 br{display:none}.lead h1{max-width:none;font-size:6.7vw}}
 .orbit b{background:#041e27ec;color:#adfff7}
-.reactor canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.samples{align-items:center;text-align:center;font-size:clamp(12px,3cqw,16px)}
-#recovery{scroll-margin-top:90px}

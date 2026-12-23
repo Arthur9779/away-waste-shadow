@@ -15,6 +15,38 @@ export function createSoundscape() {
     return buffer
   }
 
+  // All six samples come from the student’s own recording set. The existing
+  // synthesised cues can play while the local files are being decoded.
+  const samples = new Map()
+  const edits = {
+    shoe:'EarthFracture', plastic:'MaterialMotion', bed:'PersistentResidue',
+    push:'CupRelease', metal:'MetalScatter', dive:'ShadowReturn'
+  }
+
+  async function loadEdit(cue, name) {
+    try {
+      const response = await fetch(new URL('../audio/' + name + '.wav', import.meta.url))
+      if (!response.ok) throw Error(response.status)
+      samples.set(cue, await context.decodeAudioData(await response.arrayBuffer()))
+      if (cue === 'bed') playEdit(cue, 0, .085)
+    } catch (error) { console.warn('Audio unavailable', name, error) }
+  }
+
+  function playEdit(cue, pan, level) {
+    const buffer = samples.get(cue)
+    if (!buffer) return
+    const source = new AudioBufferSourceNode(context, {buffer, loop:cue === 'bed'})
+    const volume = new GainNode(context, {gain:level})
+    const stereo = new StereoPannerNode(context, {pan})
+    source.connect(volume).connect(stereo).connect(dry)
+    source.onended = () => {
+      source.disconnect()
+      volume.disconnect()
+      stereo.disconnect()
+    }
+    source.start()
+  }
+
   function initialize() {
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio || context) return
@@ -29,6 +61,7 @@ export function createSoundscape() {
     // The effect buses share a short stereo room tail.
     dry.connect(convolution)
     noiseBuffer = makeNoise(4)
+    for (const [cue,name] of Object.entries(edits)) loadEdit(cue,name)
     surfaceBed = ambientBed(47,165,.046)
     depthBed = ambientBed(61,390,.074)
     sync()
@@ -111,6 +144,8 @@ export function createSoundscape() {
   function play(cue, pan=0, weight=1) {
     if (!enabled || !context) return
     const now = context.currentTime
+    const sample = cue === 'throw' ? 'metal' : cue
+    playEdit(sample, pan, (cue === 'push' ? .22 : .36) * weight)
     switch(cue) {
       case 'plastic':
         for (let i=0;i<5;i++) noise(now+i*.034,.10,2500+i*200,960,.16*weight,pan,.005)

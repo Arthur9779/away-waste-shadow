@@ -1,0 +1,82 @@
+/* Keep the reading column clear as objects move through it. */
+.quote-band{background:radial-gradient(ellipse at center,#09232b 24%,#15505a 100%);color:#f1ffff}
+.quote-band .quote-inner{position:relative;width:100%;min-height:78svh;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate;overflow:clip;padding:112px 6vw}
+.quote-band .quote-inner>*:not(canvas){position:relative;z-index:1;text-shadow:0 1px 7px #021519}
+.quote-band .kicker,.quote-band em,.motion-ready .quote-band em .quote-word.inked{color:#81ffed}
+.quote-band .quote-note{font-size:18px;max-width:41ch;color:#d5efed}
+.quote-band blockquote{max-width:23ch;text-wrap:balance}
+.motion-ready .quote-band .quote-word{color:#a2c1c4}
+.motion-ready .quote-band .quote-word.inked{color:#fff}
+#drift{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.74;mask-image:radial-gradient(ellipse 48% 49%,#0001 30%,#0004 60%,black 98%)}
+@media(max-width:760px){#drift{mask-image:radial-gradient(ellipse 66% 44%,#0001 32%,#0004 78%,black)}.quote-band .quote-inner{padding:145px 7vw}.quote-band blockquote{font-size:clamp(25px,6vw,36px)}}
+#drift{filter:saturate(.75) brightness(1.16) drop-shadow(0 18px 22px #00101570)}
+.quote-band .wrap.quote-inner{width:100%;min-height:84svh}
+@media(min-width:1000px) and (min-height:690px){.motion-ready .quote-band .quote-inner{position:sticky}}
+body{overflow-x:clip}
+#quote .quote-inner{text-align:left;align-items:flex-start;padding-inline:max(5.4vw,calc((100% - 1220px)/2))}
+#quote blockquote{max-width:min(21ch,51vw);text-wrap:pretty}
+#quote .quote-note{max-width:min(41ch,48vw)}
+#drift{mask-image:linear-gradient(90deg,#0004,#0003 36%,black 64%);opacity:.82;filter:brightness(1.3) saturate(.68)}
+#journey{padding-block:clamp(26px,5svh,70px);text-align:left}
+#journey .section-head,#vietnam .section-head{display:block;margin-bottom:2.5svh}
+#journey .section-head h2,#vietnam h2{font-size:clamp(28px,4.3svh,45px)}
+#journey .kicker,#vietnam .kicker{margin-bottom:9px}
+#journey .journey-timeline{position:relative;display:grid;align-content:center;min-height:min(65svh,650px);border:none}
+#journey .journey-timeline:after,#journey .chapter-toggle:before{display:none}
+#journey .chapter{display:contents}
+#journey .chapter h3{width:46%;position:relative;z-index:1}
+#journey .chapter-toggle{display:block;padding:0!important;min-height:0;perspective:950px;color:#eaf8f8}
+.spin{display:grid;grid-template-columns:12% 1fr 24px;align-items:center;gap:8px;min-height:clamp(69px,11svh,112px);border-top:1px solid #608889;padding:8px 3%;text-align:left}
+#journey .chapter-title{transform:none;font-size:clamp(20px,2.1vw,32px)}
+#journey .chapter-number{font:clamp(17px,1.5vw,24px) Cyber}
+#journey .is-open .spin{background:#99ede4;color:#062027;animation:turn .75s var(--ease) both;clip-path:polygon(0 0,100% 0,100% 75%,96% 100%,0 100%)}
+#journey .is-open .chapter-number{color:inherit}
+@keyframes turn{0%{transform:rotateY(0)}68%{transform:rotateY(360deg)}100%{transform:translateX(-5%) rotateY(360deg)}}
+#journey .chapter-panel{position:absolute;right:0;top:50%;transform:translateY(-50%);width:49%;background:none;display:block;transition:none}
+#journey .chapter:not(.is-open) .chapter-panel{display:none}
+#journey .chapter-panel-inner{display:flex;flex-direction:column-reverse;align-items:stretch;padding:0;gap:14px;animation:showPreview .38s .53s both}
+@keyframes showPreview{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+#journey .chapter-content{animation:none}
+#journey .chapter-content p:not(.kicker){font-size:clamp(16px,1.8svh,19px);line-height:1.42}
+#journey .chapter-link,#journey .underlink{margin-top:8px}
+#journey .chapter-panel figure{margin:0;transform:none}
+#journey .chapter-panel .image-frame{aspect-ratio:1.85;max-height:32svh;width:auto;max-width:100%;animation-delay:.58s}
+#journey .chapter-panel .image-frame img{animation:none;object-fit:contain}
+#journey .chapter-panel .material-mosaic img{object-fit:cover}
+#journey .journey-end{display:block;background:none;text-align:left;padding:25px 0;border-top:1px solid #39656a}
+#journey .journey-end h3{font-size:28px;margin-bottom:10px}
+#vietnam{padding-block:4svh}
+#vietnam .field-grid{grid-template-columns:1fr 1.05fr;gap:5%;align-items:center}
+#vietnam figure{padding:0;background:none;transform:none}
+#vietnam .image-frame{width:fit-content;background:none}
+#vietnam img{width:auto;height:auto;max-width:100%;max-height:53svh;transform:none}
+#vietnam .stat{font-size:clamp(42px,7svh,78px);margin:0 0 5px}
+#vietnam h3{font-size:clamp(18px,2.5svh,26px);margin-bottom:8px}
+#vietnam .field-text p{font-size:clamp(16px,1.85svh,19px);line-height:1.42}
+#vietnam hr{margin:1.7svh 0}
+#vietnam .source{font-size:14px;line-height:1.3;margin-top:7px}
+@media(max-width:760px){
+ #quote blockquote,#quote .quote-note{max-width:100%}
+ #drift{mask-image:linear-gradient(#000, #0003 30% 68%,#000)}
+ #journey .journey-timeline{display:block}
+ #journey .chapter h3,#journey .chapter-panel{width:100%}
+ #journey .chapter-panel{position:static;transform:none;padding:12px 0}
+ #journey .spin{min-height:54px}
+ #journey .chapter-panel-inner{gap:8px}
+ #journey .chapter-panel .image-frame{max-height:22svh}
+ #vietnam .field-grid{grid-template-columns:1fr;gap:12px}
+ #vietnam img{max-height:20svh}
+ #vietnam figcaption{padding-top:4px;font-size:12px}
+ #vietnam .field-text p{font-size:15px}
+ #vietnam .stat{font-size:36px}
+ #vietnam{padding-block:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .material figure .image-frame,.field-grid .image-frame,#journey .chapter-panel .image-frame{position:relative;overflow:hidden;clip-path:none!important;outline:1px solid #86c9c8}
+ .image-frame.scanning:after,#journey .is-open .image-frame:after{content:'';position:absolute;inset:0;background:#0a2e35;box-shadow:0 -2px 4px #a6fff6,0 -4px 15px #66f8de;animation:sweep 1.12s cubic-bezier(.35,0,.35,1) both;z-index:5}
+ #journey .is-open .image-frame:after{animation-delay:.56s}
+ @keyframes sweep{from{transform:translateY(0)}to{transform:translateY(105%)}}
+}
+@media(prefers-reduced-motion:reduce){#journey *{animation:none!important}}
+.motion-ready .material figure .image-frame>img{opacity:1}#journey .chapter-panel .image-frame{min-width:0}#journey .chapter-panel figure{width:100%}
+#quote .quote-note{text-wrap:balance}#quote blockquote{max-width:min(21ch,49vw)}@media(max-width:760px){#quote blockquote{max-width:100%}}

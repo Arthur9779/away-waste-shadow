@@ -192,11 +192,15 @@ const chapterList = document.querySelector('.journey-timeline');
 let pinnedChapter = location.hash === '#recovery' ? 2 : null;
 let hoveredChapter = null;
 let suppressedChapter = null;
+let settleUntil = 0;
 
 function syncChapters() {
   const open = hoveredChapter !== null ? hoveredChapter : pinnedChapter;
+  chapterList.classList.toggle('showing',open!==null);
   chapters.forEach((chapter, i) => {
     const visible = open === i;
+    const slot = i > open ? i - 1 : i;
+    chapter.style.setProperty('--slot', (2 + slot * 11.5) + '%');
     chapter.classList.toggle('is-open', visible);
     chapter.querySelector('.chapter-toggle').setAttribute('aria-expanded', String(visible));
     chapter.querySelector('.chapter-panel').inert = !visible;
@@ -206,11 +210,14 @@ function syncChapters() {
 function bindChapter(chapter, index) {
   const button = chapter.querySelector('.chapter-toggle');
   button.addEventListener('pointermove', event => {
+    if(hoveredChapter === index || performance.now() < settleUntil) return;
     if (event.pointerType !== 'mouse' || suppressedChapter === index) return;
+    // Prevent moving cards from selecting themselves under a stationary cursor.
+    settleUntil = performance.now() + (reducedMotion.matches ? 0 : 580);
     hoveredChapter = index;
     syncChapters();
   });
-  chapter.addEventListener('pointerleave', event => {
+  chapterList.addEventListener('pointerleave', event => {
     if (event.pointerType !== 'mouse') return;
     if (hoveredChapter === index) hoveredChapter = null;
     if (suppressedChapter === index) suppressedChapter = null;

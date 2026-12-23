@@ -37,7 +37,7 @@ export function createPit(scene,portal,low,still){
      obj.userData={u:Math.random(),v:Math.random(),phase:Math.random()*6.28,speed:.08+Math.random()*.18}
    }
  }
- function update(t,aspect,rx,ry,pulse,drops,travel){
+ function update(t,aspect,rx,ry,pulse,drops,travel,sketch){
    drift.visible=glow.visible=travel<.22
    if(!drift.visible)return
    if(!travel)scene.fog=fog
@@ -53,7 +53,9 @@ export function createPit(scene,portal,low,still){
    for(let i=0;i<count;i++){
      const age=(i*.618034+t*(.06+(i%7)*.009))%1
      const a=i*2.39996+age*2.7+pull
-     const r=(1.9-age*age*1.8)*(1-pull)
+     // Coherent p5 noise bends adjacent grains together. Each throw changes the field.
+     const flow=sketch.noise(Math.cos(a)+1,Math.sin(a)+1,t*.26+drops*.4)
+     const r=(1.9-age*age*1.8)*(1-pull)*(1+.38*(flow-.5))
      attr.setXYZ(i,Math.cos(a)*r*rx,Math.sin(a)*ry*r+(1-age)**3*Math.sin(i*79)*1.3,.08+age*.12)
    }
    attr.needsUpdate=true
