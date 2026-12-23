@@ -15,52 +15,6 @@ export function createSoundscape() {
     return buffer
   }
 
-  // All six samples come from the student’s own recording set. The existing
-  // synthesised cues can play while the local files are being decoded.
-  const samples = new Map()
-  // The synthesised sound leads. Recordings add quieter material texture.
-  const edits = {
-    shoe: {name:'EarthFracture', gain:.068, cutoff:480},
-    plastic: {name:'MaterialMotion', gain:.046, cutoff:1050},
-    bed: {name:'PersistentResidue', gain:.022, cutoff:580},
-    push: {name:'CupRelease', gain:.042, cutoff:840},
-    metal: {name:'MetalScatter', gain:.07, cutoff:1700, duration:.25},
-    dive: {name:'ShadowReturn', gain:.057, cutoff:1150}
-  }
-
-  async function loadEdit(cue, {name}) {
-    try {
-      const response = await fetch(new URL('../audio/' + name + '.wav', import.meta.url))
-      if (!response.ok) throw Error(response.status)
-      samples.set(cue, await context.decodeAudioData(await response.arrayBuffer()))
-      if (cue === 'bed') playEdit(cue, 0, 1)
-    } catch (error) { console.warn('Audio unavailable', name, error) }
-  }
-
-  function playEdit(cue, pan, weight) {
-    const buffer = samples.get(cue)
-    if (!buffer) return
-    const source = new AudioBufferSourceNode(context, {buffer, loop:cue === 'bed'})
-    const edit = edits[cue]
-    const filter = new BiquadFilterNode(context, {type:'lowpass', frequency:edit.cutoff, Q:.5})
-    const volume = new GainNode(context, {gain:edit.gain * weight})
-    const stereo = new StereoPannerNode(context, {pan})
-    source.connect(filter).connect(volume).connect(stereo).connect(dry)
-    source.start()
-    if (edit.duration) {
-      const now = context.currentTime
-      volume.gain.setValueAtTime(edit.gain * weight, now + edit.duration * .5)
-      volume.gain.linearRampToValueAtTime(0, now + edit.duration)
-      source.stop(now + edit.duration)
-    }
-    source.onended = () => {
-      source.disconnect()
-      filter.disconnect()
-      volume.disconnect()
-      stereo.disconnect()
-    }
-  }
-
   function initialize() {
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio || context) return
@@ -75,7 +29,6 @@ export function createSoundscape() {
     // The effect buses share a short stereo room tail.
     dry.connect(convolution)
     noiseBuffer = makeNoise(4)
-    for (const [cue,name] of Object.entries(edits)) loadEdit(cue,name)
     surfaceBed = ambientBed(47,165,.046)
     depthBed = ambientBed(61,390,.074)
     sync()
@@ -155,13 +108,12 @@ export function createSoundscape() {
     shape(source,filter,at,duration,amp,attack,pan)
   }
 
-  function play(cue, pan=0, weight=1, includeRecording=true) {
+  function play(cue, pan=0, weight=1) {
     if (!enabled || !context) return
     const now = context.currentTime
-    if (includeRecording) playEdit(cue, pan, weight)
     switch(cue) {
       case 'plastic':
-        for (let i=0;i<3;i++) noise(now+i*.035,.09,1750+i*180,680,.13*weight,pan,.007)
+        for (let i=0;i<5;i++) noise(now+i*.034,.10,2500+i*200,960,.16*weight,pan,.005)
         oscillator(now+.08,.42,126,68,.09*weight,pan)
         break
       case 'metal':
@@ -197,12 +149,8 @@ export function createSoundscape() {
         oscillator(now,.30,175,79,.13,pan,'triangle')
         break
       case 'throw':
-        noise(now,.32,620+weight*490,255,.066+weight*.09,pan,.045)
-        oscillator(now,.27,111,62,.035+weight*.036,pan)
-        break
-      case 'shake':
-        noise(now,.73,1060,280,.20,pan,.07)
-        oscillator(now,.52,103,48,.11,pan,'triangle')
+        noise(now,.55,1350+weight*1500,405,.12+weight*.16,pan,.07)
+        oscillator(now,.43,180,64,.07+weight*.07,pan)
         break
     }
   }
