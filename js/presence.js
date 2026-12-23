@@ -184,13 +184,13 @@ export function createPresence(scene,low,still,sound){
  function scatter(){
    const now=performance.now()
    if(!waitStart||frozen||now-burst<2100)return
-   burst=now;bursts++;sound.play('throw',0,1);energy=0
+   burst=now;bursts++;sound.play('shake');energy=0
  }
  shake.onclick=scatter
  finish.onclick=()=>{
    if(frozen||!bursts||performance.now()-burst<1900)return
    frozen=performance.now();stop();shake.hidden=finish.hidden=true;invite.hidden=true
-   toggle.hidden=true;sound.play('dive')
+   toggle.hidden=true
  }
  addEventListener('pointermove',e=>{
    if(!pose||frozen||mode==='camera')return

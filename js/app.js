@@ -475,7 +475,7 @@ function frame(now, sketch){
    pull=clamp(pull+(outside?step:-step),0,1)
    if(echoes<3 && now-sceneEnteredAt>350+echoes*530){
      const o=order[echoes++]
-     soundscape.play(['plastic','metal','shoe'][o.i],Math.sin(o.drop.heading),.24+.32*o.drop.force)
+     soundscape.play(['plastic','metal','shoe'][o.i],Math.sin(o.drop.heading),.24+.32*o.drop.force,false)
    }
  }
  const zoom=ease(pull)
